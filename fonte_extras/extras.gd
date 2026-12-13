@@ -87,7 +87,7 @@ static func aplicar(jogo: Node) -> int:
 	jogo.add_child(letreiro)
 	(jogo.get("nos_streaming") as Array).append(letreiro)
 	var sub := Label3D.new()
-	sub.text = "atualização v0.7.2 • baixada do repositório"
+	sub.text = "atualização v0.9.1 • hatch tunado na praça"
 	sub.font_size = 72
 	sub.pixel_size = 0.0033
 	sub.modulate = Color("#ffe9a8")
@@ -189,5 +189,115 @@ static func aplicar(jogo: Node) -> int:
 		ux2 += 20.0
 		total += 1
 
+	# -------------------------------------------------- v0.9.1 (repo)
+	# Hatch tunado dirigivel perto da praca (modelo CC BY 4.0 de
+	# Black Snow, otimizado e sem logos; ver CREDITO_HATCH_TUNADO).
+	total += _colocar_hatch_tunado(jogo)
+
 	print("EXTRAS DO PACK APLICADOS: ", total, " itens")
 	return total
+
+
+## Carro dirigivel de verdade com o sistema da v0.9 (scripts/carro.gd
+## ja vai no APK): VehicleBody3D + visual GLB lido dos bytes do pack
+## (GLTFDocument em runtime, sem depender de .import) + rodas
+## visuais separadas girando/virando + placa Mercosul do jogo.
+## Fica em (-6, 32.6), de frente pra +X, espelhando o hatch que ja
+## fica em (6, 32.6) pertinho do spawn (0, 26).
+static func _colocar_hatch_tunado(jogo: Node) -> int:
+	var caminho := "res://extras/hatch_tunado.glb"
+	if not FileAccess.file_exists(caminho):
+		caminho = "res://assets_extras/hatch_tunado.glb"  # teste local
+	var bytes := FileAccess.get_file_as_bytes(caminho)
+	if bytes.is_empty():
+		push_error("extras: hatch_tunado.glb nao encontrado no pack")
+		return 0
+	var documento := GLTFDocument.new()
+	var estado := GLTFState.new()
+	var erro := documento.append_from_buffer(bytes, "res://extras/", estado)
+	if erro != OK:
+		push_error("extras: GLTFDocument falhou (%d)" % erro)
+		return 0
+	var modelo := documento.generate_scene(estado) as Node3D
+	if modelo == null:
+		push_error("extras: generate_scene do hatch falhou")
+		return 0
+	modelo.name = "ModeloHatchTunado"
+
+	var carro := VehicleBody3D.new()
+	carro.set_script(load("res://scripts/carro.gd"))
+	carro.name = "Carro_hatch_tunado_praca"
+	carro.position = Vector3(-6.0, 0.24, 32.6)
+	carro.rotation.y = PI * 0.5  # frente (+Z do modelo) apontando +X
+	jogo.add_child(carro)
+	carro.call("configurar", "hatch_tunado", Vector3(1.77, 1.35, 3.96),
+		0.31, 6500.0, 42.0)
+
+	# pivo visual igual ao make_car do main.gd (roll/pitch sutil)
+	var pivo := Node3D.new()
+	pivo.name = "VisualCarro"
+	pivo.position = Vector3(0, 0.45, 0)
+	carro.add_child(pivo)
+	carro.set("visual", pivo)
+	modelo.position = Vector3(0, -0.45, 0)
+	pivo.add_child(modelo)
+
+	# streaming por distancia + rodas visuais (pivos nos eixos)
+	var streaming: Array = jogo.get("nos_streaming")
+	for no in modelo.find_children("*", "MeshInstance3D", true, false):
+		var mi := no as MeshInstance3D
+		mi.visibility_range_end = Configuracoes.distancia
+		mi.visibility_range_end_margin = 14.0
+		streaming.append(mi)
+	var frente: Array = []
+	var tras: Array = []
+	for nome_roda in ["Roda_FL", "Roda_FR"]:
+		var r := modelo.find_child(nome_roda, true, false)
+		if r:
+			frente.append(r)
+	for nome_roda in ["Roda_RL", "Roda_RR"]:
+		var r := modelo.find_child(nome_roda, true, false)
+		if r:
+			tras.append(r)
+	carro.call("registrar_rodas_visuais", frente, tras)
+
+	# placa Mercosul generica do jogo, frente e tras, anda junto
+	if jogo.has_method("_placa_material"):
+		for lado in [1.0, -1.0]:
+			var placa := MeshInstance3D.new()
+			var quad := QuadMesh.new()
+			quad.size = Vector2(0.44, 0.14)
+			quad.material = jogo.call("_placa_material")
+			placa.mesh = quad
+			placa.position = Vector3(0, 0.52, lado * 2.01)
+			if lado < 0.0:
+				placa.rotation.y = PI
+			placa.visibility_range_end = Configuracoes.distancia
+			placa.visibility_range_end_margin = 14.0
+			streaming.append(placa)
+			carro.add_child(placa)
+
+	# entra nas listas do jogo (player acha pelo grupo "carros",
+	# que o configurar() ja adiciona; aqui ficam contagem e lista)
+	var carros: Array = jogo.get("carros")
+	if carros != null:
+		carros.append(carro)
+	var counts: Dictionary = jogo.get("counts")
+	if counts != null:
+		counts["carros"] = int(counts.get("carros", 0)) + 1
+
+	# credito discreto do autor ao lado do carro (CC BY 4.0)
+	var credito := Label3D.new()
+	credito.text = "Hatch tunado\nmodelo: Black Snow (CC BY 4.0)"
+	credito.font_size = 56
+	credito.pixel_size = 0.0022
+	credito.modulate = Color("#fff6d8")
+	credito.outline_size = 10
+	credito.outline_modulate = Color(0.05, 0.05, 0.08, 0.9)
+	credito.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	credito.position = Vector3(-6.0, 2.05, 32.6)
+	credito.visibility_range_end = 60.0
+	credito.visibility_range_end_margin = 10.0
+	jogo.add_child(credito)
+	streaming.append(credito)
+	return 2

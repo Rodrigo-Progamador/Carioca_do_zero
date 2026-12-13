@@ -25,7 +25,12 @@ Repositório de **downloads/atualizações** do jogo novo do Rodrigo
 - `packs/*.pck.b64` — packs do Godot em base64 (texto).
 - `fonte_extras/` — código-fonte do pack `extras_cidade`
   (bandeirinhas, arco "BEM-VINDO À CIDADE", feirinha na praça,
-  bancos, jardineiras e guarda-sóis — v0.7.2).
+  bancos, jardineiras e guarda-sóis — v0.7.2; hatch tunado
+  dirigível perto da praça — v0.9.1).
+- `fonte_extras/CREDITO_HATCH_TUNADO.txt` — crédito e licença do
+  modelo do hatch tunado (ver abaixo).
+- `fonte_extras/otimizar_hatch_tunado.mjs` — script que gerou a
+  versão leve do modelo a partir do GLB original.
 
 ## Publicar uma atualização
 
@@ -36,3 +41,18 @@ Repositório de **downloads/atualizações** do jogo novo do Rodrigo
 3. Suba `manifest.json` e `packs/*.pck.b64` atualizados na branch
    `main`. Na próxima vez que o Rodrigo abrir o jogo, ele baixa
    sozinho e mostra "Atualizado vX".
+
+## Hatch tunado (v0.9.1)
+
+Carro dirigível novo perto da praça, entregue só por este
+repositório (o APK v0.9 já instalado baixa e lê direto, sem
+reinstalar). Modelo original "Volkswagen Golf mk1 [Tuning]", de
+**Black Snow** (@BlackSnow02), via Sketchfab, licença
+**CC BY 4.0** (uso comercial permitido com crédito ao autor):
+https://sketchfab.com/3d-models/volkswagen-golf-mk1-tuning-191d4905f1274cee8539a39a0a672fd9
+
+Modificações: otimização pesada para celular (249.811 → 29.603
+triângulos, 14,1 MB → ~1,1 MB), remoção de motor/interior e de
+todos os logos/letterings de marca visíveis. Crédito completo em
+`fonte_extras/CREDITO_HATCH_TUNADO.txt` e num letreiro ao lado do
+carro no jogo.
