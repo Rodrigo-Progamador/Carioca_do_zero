@@ -32,6 +32,14 @@ static func aplicar(jogo: Node) -> int:
 			corretor.set_script(load(caminho_corretor))
 			jogo.add_child(corretor)
 			total += 1
+	# -------------------------------------------------- v0.10.3 (repo)
+	# Rodrigo vai mandar carros novos: remove TODOS os carros do
+	# mapa (frota antiga da fisica v0.9), deixando so o sistema/
+	# carro de teste Shift. Roda aqui porque o main ja estacionou
+	# os carros e ainda nao chamou jogador/NPCs. Carros novos do
+	# pack, quando chegarem, entram DEPOIS desta remocao (ver fim
+	# de aplicar()) e por isso nao sao removidos.
+	total += _remover_carros_antigos(jogo)
 	# bandeirinhas de festa atravessando a avenida
 	var x := -81.0
 	var fileira := 0
@@ -104,7 +112,7 @@ static func aplicar(jogo: Node) -> int:
 	jogo.add_child(letreiro)
 	(jogo.get("nos_streaming") as Array).append(letreiro)
 	var sub := Label3D.new()
-	sub.text = "atualização v0.10.2 • animação corrigida"
+	sub.text = "atualização v0.10.3 • só o carro Shift"
 	sub.font_size = 72
 	sub.pixel_size = 0.0033
 	sub.modulate = Color("#ffe9a8")
@@ -206,115 +214,78 @@ static func aplicar(jogo: Node) -> int:
 		ux2 += 20.0
 		total += 1
 
-	# -------------------------------------------------- v0.9.1 (repo)
-	# Hatch tunado dirigivel perto da praca (modelo CC BY 4.0 de
-	# Black Snow, otimizado e sem logos; ver CREDITO_HATCH_TUNADO).
-	total += _colocar_hatch_tunado(jogo)
+	# -------------------------------------------------- carros novos
+	# v0.10.3: nenhum carro novo ainda. Quando o Rodrigo mandar os
+	# carros novos, o spawn deles entra AQUI, depois da remocao dos
+	# antigos: modelo no pack (GLB lido via GLTFDocument, como o
+	# hatch tunado fazia), VehicleBody3D/RigidBody3D com script de
+	# carro do APK, grupo "carros", jogo.carros, counts["carros"] e
+	# malhas em nos_streaming. Nao reintroduzir a frota antiga.
 
 	print("EXTRAS DO PACK APLICADOS: ", total, " itens")
 	return total
 
 
-## Carro dirigivel de verdade com o sistema da v0.9 (scripts/carro.gd
-## ja vai no APK): VehicleBody3D + visual GLB lido dos bytes do pack
-## (GLTFDocument em runtime, sem depender de .import) + rodas
-## visuais separadas girando/virando + placa Mercosul do jogo.
-## Fica em (-6, 32.6), de frente pra +X, espelhando o hatch que ja
-## fica em (6, 32.6) pertinho do spawn (0, 26).
-static func _colocar_hatch_tunado(jogo: Node) -> int:
-	var caminho := "res://extras/hatch_tunado.glb"
-	if not FileAccess.file_exists(caminho):
-		caminho = "res://assets_extras/hatch_tunado.glb"  # teste local
-	var bytes := FileAccess.get_file_as_bytes(caminho)
-	if bytes.is_empty():
-		push_error("extras: hatch_tunado.glb nao encontrado no pack")
-		return 0
-	var documento := GLTFDocument.new()
-	var estado := GLTFState.new()
-	var erro := documento.append_from_buffer(bytes, "res://extras/", estado)
-	if erro != OK:
-		push_error("extras: GLTFDocument falhou (%d)" % erro)
-		return 0
-	var modelo := documento.generate_scene(estado) as Node3D
-	if modelo == null:
-		push_error("extras: generate_scene do hatch falhou")
-		return 0
-	modelo.name = "ModeloHatchTunado"
+## O unico carro que fica: o de teste com fisica Shift (v0.10).
+## Identifica pelo nome e, por seguranca, pelo script. Em APK
+## antigo sem Shift (v0.9), nenhum carro fica e nada quebra.
+static func _eh_carro_shift(carro: Node) -> bool:
+	if carro.name == "Carro_SHIFT_TESTE":
+		return true
+	var script: Script = carro.get_script()
+	return script != null \
+		and script.resource_path.ends_with("carro_shift.gd")
 
-	var carro := VehicleBody3D.new()
-	carro.set_script(load("res://scripts/carro.gd"))
-	carro.name = "Carro_hatch_tunado_praca"
-	carro.position = Vector3(-6.0, 0.24, 32.6)
-	carro.rotation.y = PI * 0.5  # frente (+Z do modelo) apontando +X
-	jogo.add_child(carro)
-	carro.call("configurar", "hatch_tunado", Vector3(1.77, 1.35, 3.96),
-		0.31, 6500.0, 42.0)
 
-	# pivo visual igual ao make_car do main.gd (roll/pitch sutil)
-	var pivo := Node3D.new()
-	pivo.name = "VisualCarro"
-	pivo.position = Vector3(0, 0.45, 0)
-	carro.add_child(pivo)
-	carro.set("visual", pivo)
-	modelo.position = Vector3(0, -0.45, 0)
-	pivo.add_child(modelo)
-
-	# streaming por distancia + rodas visuais (pivos nos eixos)
+## Remove todos os carros estacionados pelo main (fisica antiga),
+## menos o Shift. Limpa jogo.carros, counts e nos_streaming para
+## nao sobrar colisao invisivel, placa/giroflex flutuante nem
+## referencia quebrada (player acha carro pelo grupo "carros" e
+## NPC le o grupo no spawn, depois dos extras).
+static func _remover_carros_antigos(jogo: Node) -> int:
+	var candidatos: Array = []
+	var lista: Array = jogo.get("carros")
+	if lista != null:
+		candidatos.append_array(lista)
+	if jogo.is_inside_tree():
+		for carro in jogo.get_tree().get_nodes_in_group("carros"):
+			if not candidatos.has(carro):
+				candidatos.append(carro)
+	var ficam: Array = []
+	var removidos: Array = []
+	for carro in candidatos:
+		if not is_instance_valid(carro):
+			continue
+		if _eh_carro_shift(carro):
+			ficam.append(carro)
+		else:
+			removidos.append(carro)
+	if removidos.is_empty():
+		return 0
+	# tira as malhas/placas dos removidos do streaming
 	var streaming: Array = jogo.get("nos_streaming")
-	for no in modelo.find_children("*", "MeshInstance3D", true, false):
-		var mi := no as MeshInstance3D
-		mi.visibility_range_end = Configuracoes.distancia
-		mi.visibility_range_end_margin = 14.0
-		streaming.append(mi)
-	var frente: Array = []
-	var tras: Array = []
-	for nome_roda in ["Roda_FL", "Roda_FR"]:
-		var r := modelo.find_child(nome_roda, true, false)
-		if r:
-			frente.append(r)
-	for nome_roda in ["Roda_RL", "Roda_RR"]:
-		var r := modelo.find_child(nome_roda, true, false)
-		if r:
-			tras.append(r)
-	carro.call("registrar_rodas_visuais", frente, tras)
-
-	# placa Mercosul generica do jogo, frente e tras, anda junto
-	if jogo.has_method("_placa_material"):
-		for lado in [1.0, -1.0]:
-			var placa := MeshInstance3D.new()
-			var quad := QuadMesh.new()
-			quad.size = Vector2(0.44, 0.14)
-			quad.material = jogo.call("_placa_material")
-			placa.mesh = quad
-			placa.position = Vector3(0, 0.52, lado * 2.01)
-			if lado < 0.0:
-				placa.rotation.y = PI
-			placa.visibility_range_end = Configuracoes.distancia
-			placa.visibility_range_end_margin = 14.0
-			streaming.append(placa)
-			carro.add_child(placa)
-
-	# entra nas listas do jogo (player acha pelo grupo "carros",
-	# que o configurar() ja adiciona; aqui ficam contagem e lista)
-	var carros: Array = jogo.get("carros")
-	if carros != null:
-		carros.append(carro)
+	if streaming != null:
+		var ids_removidos := {}
+		for carro in removidos:
+			ids_removidos[carro.get_instance_id()] = true
+			for filho in carro.find_children("*", "", true, false):
+				ids_removidos[filho.get_instance_id()] = true
+		var streaming_limpo: Array = []
+		for no in streaming:
+			if is_instance_valid(no) \
+					and not ids_removidos.has(no.get_instance_id()):
+				streaming_limpo.append(no)
+		jogo.set("nos_streaming", streaming_limpo)
+	for carro in removidos:
+		carro.remove_from_group("carros")
+		var pai: Node = carro.get_parent()
+		if pai != null:
+			pai.remove_child(carro)
+		carro.free()
+	jogo.set("carros", ficam)
 	var counts: Dictionary = jogo.get("counts")
 	if counts != null:
-		counts["carros"] = int(counts.get("carros", 0)) + 1
-
-	# credito discreto do autor ao lado do carro (CC BY 4.0)
-	var credito := Label3D.new()
-	credito.text = "Hatch tunado\nmodelo: Black Snow (CC BY 4.0)"
-	credito.font_size = 56
-	credito.pixel_size = 0.0022
-	credito.modulate = Color("#fff6d8")
-	credito.outline_size = 10
-	credito.outline_modulate = Color(0.05, 0.05, 0.08, 0.9)
-	credito.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	credito.position = Vector3(-6.0, 2.05, 32.6)
-	credito.visibility_range_end = 60.0
-	credito.visibility_range_end_margin = 10.0
-	jogo.add_child(credito)
-	streaming.append(credito)
-	return 2
+		counts["carros"] = ficam.size()
+	print("EXTRAS v0.10.3: ", removidos.size(),
+		" carros antigos removidos, restam ", ficam.size())
+	return 1

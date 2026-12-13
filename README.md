@@ -26,8 +26,9 @@ Repositório de **downloads/atualizações** do jogo novo do Rodrigo
 - `fonte_extras/` — código-fonte do pack `extras_cidade`
   (bandeirinhas, arco "BEM-VINDO À CIDADE", feirinha na praça,
   bancos, jardineiras e guarda-sóis — v0.7.2; hatch tunado
-  dirigível perto da praça — v0.9.1; correção de animação
-  do personagem/NPCs — v0.10.2).
+  dirigível perto da praça — v0.9.1, removido do mapa na
+  v0.10.3; correção de animação do personagem/NPCs — v0.10.2;
+  remoção de todos os carros antigos — v0.10.3).
 - `fonte_extras/CREDITO_HATCH_TUNADO.txt` — crédito e licença do
   modelo do hatch tunado (ver abaixo).
 - `fonte_extras/otimizar_hatch_tunado.mjs` — script que gerou a
@@ -67,3 +68,30 @@ apareceu no APK v0.10 (Godot 4.8 importou os GLB com
 `MeshInstance3D.skeleton` vazio). Quem já está no APK v0.10.1
 também pode baixar: a correção é idempotente. O conteúdo anterior
 (feirinha, arco, bandeirinhas e hatch tunado) continua no pack.
+
+## Só o carro Shift (v0.10.3)
+
+O Rodrigo vai mandar carros novos, então esta atualização remove
+**todos os carros do mapa** — a frota antiga da física v0.9 e o
+hatch tunado da v0.9.1 — deixando só o hatch laranja
+**SHIFT TESTE** (física Shift, APK v0.10+). O pack faz isso em
+runtime ao ser aplicado (`_remover_carros_antigos` em
+`fonte_extras/extras.gd`), limpando grupo `carros`, lista do jogo,
+contagem e streaming, sem colisão invisível nem placa flutuante.
+Em APK antigo sem Shift (v0.9/Godot 4.3), o mapa fica com zero
+carros e nada quebra. Feirinha, arco, bandeirinhas e o corretor
+de animação continuam. O modelo do hatch tunado saiu do pack
+(pack caiu de ~1,1 MB para ~14 KB); o crédito CC BY do Black
+Snow continua em `fonte_extras/CREDITO_HATCH_TUNADO.txt`.
+
+### Como os carros novos entram depois
+
+Carro novo entra **pelo pack**, sem APK novo: o spawn fica no fim
+de `aplicar()` em `fonte_extras/extras.gd`, **depois** da remoção
+dos antigos (por isso não é removido). O modelo viaja dentro do
+pack (GLB lido em runtime via `GLTFDocument`, como o hatch
+tunado fazia; registrar o arquivo em
+`tests/criar_pack_extras.gd` do projeto), o corpo usa um script
+de carro que já vai no APK, entra no grupo `carros`, em
+`jogo.carros`, em `counts["carros"]` e com as malhas em
+`nos_streaming`. Não reintroduzir a frota antiga.

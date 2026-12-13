@@ -3,10 +3,10 @@
     {
       "arquivo": "extras_cidade.pck.b64",
       "nome": "extras_cidade",
-      "sha256": "54c8324a2a72bfbe9a3275d95592daf98b3005a9be2d877dcdd283ca38c5f328",
-      "tamanho": 1095936,
+      "sha256": "cc104c6355142500f890ef81d1e564d7c726f6b4facda4aff930094a0f095014",
+      "tamanho": 14112,
       "url": "https://raw.githubusercontent.com/Rodrigo-Progamador/Carioca_do_zero/main/packs/extras_cidade.pck.b64"
     }
   ],
-  "versao": "0.10.2"
+  "versao": "0.10.3"
 }
