@@ -1,1 +1,37 @@
 # Carioca_do_zero
+
+Repositório de **downloads/atualizações** do jogo novo do Rodrigo
+(cidade brasileira andável em Godot, projeto separado do Carioca RP).
+É daqui que o jogo baixa as atualizações toda vez que abre.
+
+## Como funciona a atualização automática
+
+1. Ao abrir, o jogo baixa
+   `https://raw.githubusercontent.com/Rodrigo-Progamador/Carioca_do_zero/main/manifest.json`
+2. Compara o `sha256` de cada pack com o que já está no celular
+   (`user://packs/`).
+3. Baixa **só o que mudou**, com barra de progresso (MB + %).
+4. Os packs viajam como **texto base64** (`packs/*.pck.b64`), porque
+   o upload neste repositório é só de arquivos de texto. O jogo
+   decodifica o base64, confere o `sha256` dos bytes do `.pck`
+   decodificado e aplica com `ProjectSettings.load_resource_pack`.
+5. Sem internet, o jogo abre normal com o conteúdo que já tem.
+
+## Estrutura
+
+- `manifest.json` — versão do conteúdo + lista de packs
+  (nome, arquivo, url, tamanho e sha256 — tamanho e sha256 são do
+  `.pck` **decodificado**).
+- `packs/*.pck.b64` — packs do Godot em base64 (texto).
+- `fonte_extras/` — código-fonte do pack `extras_cidade`
+  (bandeirinhas na avenida, bancos e ipês extras, guarda-sóis).
+
+## Publicar uma atualização
+
+1. Altere o conteúdo (ex.: `fonte_extras/extras.gd`).
+2. No projeto do jogo, regenere pack + base64 + manifesto:
+   `Godot --headless --path . -s res://tests/criar_pack_extras.gd`
+   (sobe a `VERSAO` no script antes, se for versão nova).
+3. Suba `manifest.json` e `packs/*.pck.b64` atualizados na branch
+   `main`. Na próxima vez que o Rodrigo abrir o jogo, ele baixa
+   sozinho e mostra "Atualizado vX".
