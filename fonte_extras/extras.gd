@@ -15,6 +15,23 @@ const CORES := ["#e63946", "#f4d35e", "#2a9d8f", "#457b9d", "#ef476f",
 
 static func aplicar(jogo: Node) -> int:
 	var total := 0
+	# -------------------------------------------------- v0.10.2 (repo)
+	# Correcao de animacao via pack: no Godot 4.8 a pele do
+	# personagem/NPCs desgrudou do esqueleto (T-pose). Instala o
+	# corretor ANTES do spawn (main chama extras antes de
+	# _spawn_player/_spawn_npcs); ele religa malha->Skeleton3D
+	# em quem ja existe e em quem nascer depois (node_added).
+	if jogo.get_node_or_null("CorretorAnimacaoPack") == null:
+		var caminho_corretor := "res://extras/corretor_animacao.gd"
+		if not ResourceLoader.exists(caminho_corretor):
+			# teste local fora do pack
+			caminho_corretor = "res://repo-packs/fonte_extras/corretor_animacao.gd"
+		if ResourceLoader.exists(caminho_corretor):
+			var corretor := Node.new()
+			corretor.name = "CorretorAnimacaoPack"
+			corretor.set_script(load(caminho_corretor))
+			jogo.add_child(corretor)
+			total += 1
 	# bandeirinhas de festa atravessando a avenida
 	var x := -81.0
 	var fileira := 0
@@ -87,7 +104,7 @@ static func aplicar(jogo: Node) -> int:
 	jogo.add_child(letreiro)
 	(jogo.get("nos_streaming") as Array).append(letreiro)
 	var sub := Label3D.new()
-	sub.text = "atualização v0.9.1 • hatch tunado na praça"
+	sub.text = "atualização v0.10.2 • animação corrigida"
 	sub.font_size = 72
 	sub.pixel_size = 0.0033
 	sub.modulate = Color("#ffe9a8")

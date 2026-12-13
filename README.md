@@ -26,7 +26,8 @@ Repositório de **downloads/atualizações** do jogo novo do Rodrigo
 - `fonte_extras/` — código-fonte do pack `extras_cidade`
   (bandeirinhas, arco "BEM-VINDO À CIDADE", feirinha na praça,
   bancos, jardineiras e guarda-sóis — v0.7.2; hatch tunado
-  dirigível perto da praça — v0.9.1).
+  dirigível perto da praça — v0.9.1; correção de animação
+  do personagem/NPCs — v0.10.2).
 - `fonte_extras/CREDITO_HATCH_TUNADO.txt` — crédito e licença do
   modelo do hatch tunado (ver abaixo).
 - `fonte_extras/otimizar_hatch_tunado.mjs` — script que gerou a
@@ -56,3 +57,13 @@ triângulos, 14,1 MB → ~1,1 MB), remoção de motor/interior e de
 todos os logos/letterings de marca visíveis. Crédito completo em
 `fonte_extras/CREDITO_HATCH_TUNADO.txt` e num letreiro ao lado do
 carro no jogo.
+
+## Correção de animação (v0.10.2)
+
+Atualização só por este repositório, sem APK novo: o pack instala
+`extras/corretor_animacao.gd`, que religa a pele do personagem e
+dos NPCs ao `Skeleton3D` em runtime. Isso corrige a T-pose que
+apareceu no APK v0.10 (Godot 4.8 importou os GLB com
+`MeshInstance3D.skeleton` vazio). Quem já está no APK v0.10.1
+também pode baixar: a correção é idempotente. O conteúdo anterior
+(feirinha, arco, bandeirinhas e hatch tunado) continua no pack.
