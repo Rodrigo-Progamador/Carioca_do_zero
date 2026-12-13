@@ -24,7 +24,8 @@ Repositório de **downloads/atualizações** do jogo novo do Rodrigo
   `.pck` **decodificado**).
 - `packs/*.pck.b64` — packs do Godot em base64 (texto).
 - `fonte_extras/` — código-fonte do pack `extras_cidade`
-  (bandeirinhas na avenida, bancos e ipês extras, guarda-sóis).
+  (bandeirinhas, arco "BEM-VINDO À CIDADE", feirinha na praça,
+  bancos, jardineiras e guarda-sóis — v0.7.2).
 
 ## Publicar uma atualização
 

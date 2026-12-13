@@ -57,5 +57,137 @@ static func aplicar(jogo: Node) -> int:
 			Vector3(ux, 0.08, 103.5), 0.0, 0.0, false, 5.5)
 		ux += 20.0
 		total += 1
+
+	# -------------------------------------------------- v0.7.2 (repo)
+	# Arco de boas-vindas na entrada norte da praca (spawn em
+	# (0, 26) olhando pra avenida: o arco fica bem na frente).
+	for sx in [-3.4, 3.4]:
+		jogo.call("tex_box", "concreto", Vector3(sx, 2.7, 7.5),
+			Vector3(0.85, 5.4, 0.85), Color("#f2e3c6"))
+		jogo.call("tex_box", "tecido", Vector3(sx, 5.15, 7.5),
+			Vector3(1.05, 0.5, 1.05),
+			Color.html(CORES[0] if sx < 0.0 else CORES[2]))
+		jogo.call("collide", Vector3(sx, 2.7, 7.5), Vector3(0.95, 5.4, 0.95))
+	jogo.call("tex_box", "madeira", Vector3(0, 5.55, 7.5),
+		Vector3(8.2, 0.45, 0.6), Color("#8a5a33"))
+	jogo.call("tex_box", "tecido", Vector3(0, 4.55, 7.5),
+		Vector3(7.6, 1.55, 0.22), Color("#c1121f"))
+	total += 1
+	# letreiro do arco (Label3D entra no streaming do jogo)
+	var letreiro := Label3D.new()
+	letreiro.text = "BEM-VINDO À CIDADE"
+	letreiro.font_size = 160
+	letreiro.pixel_size = 0.0033
+	letreiro.modulate = Color("#fff6d8")
+	letreiro.outline_size = 18
+	letreiro.outline_modulate = Color("#063d2e")
+	letreiro.position = Vector3(0, 4.78, 7.68)
+	letreiro.visibility_range_end = 150.0
+	letreiro.visibility_range_end_margin = 14.0
+	jogo.add_child(letreiro)
+	(jogo.get("nos_streaming") as Array).append(letreiro)
+	var sub := Label3D.new()
+	sub.text = "atualização v0.7.2 • baixada do repositório"
+	sub.font_size = 72
+	sub.pixel_size = 0.0033
+	sub.modulate = Color("#ffe9a8")
+	sub.outline_size = 12
+	sub.outline_modulate = Color("#063d2e")
+	sub.position = Vector3(0, 4.08, 7.68)
+	sub.visibility_range_end = 150.0
+	sub.visibility_range_end_margin = 14.0
+	jogo.add_child(sub)
+	(jogo.get("nos_streaming") as Array).append(sub)
+	total += 2
+
+	# Feirinha na praca: 6 barracas com toldo listrado nas laterais,
+	# balcao de madeira, caixas e frutas coloridas.
+	var toldos := [["#e63946", "#f1faee"], ["#2a9d8f", "#f1faee"],
+		["#f4a261", "#f1faee"], ["#457b9d", "#f1faee"],
+		["#ef476f", "#f1faee"], ["#06d6a0", "#f1faee"]]
+	var frutas := ["#ff8500", "#ffd60a", "#d90429", "#70e000",
+		"#9d4edd", "#ff5d8f"]
+	var barraca := 0
+	for lado in [-1.0, 1.0]:
+		for bz in [12.5, 18.0, 23.5]:
+			var cx: float = lado * 9.3
+			# balcao + frente colorida
+			jogo.call("tex_box", "madeira", Vector3(cx, 0.75, bz),
+				Vector3(1.7, 1.15, 3.6), Color("#b07a45"))
+			jogo.call("tex_box", "tecido",
+				Vector3(cx - lado * 0.88, 0.72, bz),
+				Vector3(0.08, 1.05, 3.6),
+				Color.html(toldos[barraca][0]))
+			jogo.call("collide", Vector3(cx, 0.8, bz),
+				Vector3(1.9, 1.6, 3.8))
+			# caixas de feira com frutas em cima do balcao
+			for cz in [-1.15, 0.0, 1.15]:
+				jogo.call("tex_box", "plastico",
+					Vector3(cx - lado * 0.25, 1.5, bz + cz),
+					Vector3(1.05, 0.34, 1.0),
+					Color.html(CORES[(barraca + int(cz + 2.0)) % CORES.size()]))
+				for fx in [-0.28, 0.05, 0.34]:
+					for fz in [-0.26, 0.08, 0.34]:
+						jogo.call("tex_sph", "folhas",
+							Vector3(cx - lado * 0.25 + fx, 1.78,
+								bz + cz + fz),
+							Vector3(0.34, 0.3, 0.34),
+							Color.html(frutas[(barraca * 2
+								+ int((fx + 1.0) * 3.0)
+								+ int((fz + 1.0) * 2.0)) % frutas.size()]))
+			# 4 postes + toldo listrado inclinado
+			for px in [-0.95, 0.95]:
+				for pz in [-1.8, 1.8]:
+					jogo.call("tex_cyl", "metal",
+						Vector3(cx + px, 1.65, bz + pz),
+						Vector3(0.11, 3.3, 0.11), Color("#9aa0a8"))
+			for faixa in 6:
+				var fz: float = bz - 1.95 + float(faixa) * 0.78
+				jogo.call("tex_box", "tecido",
+					Vector3(cx - lado * 0.18, 3.28, fz),
+					Vector3(2.9, 0.09, 0.8),
+					Color.html(toldos[barraca][faixa % 2]),
+					Vector3(0, 0, lado * deg_to_rad(14.0)))
+			barraca += 1
+			total += 1
+
+	# bandeirinhas cruzando a praca (sobre os caminhos em cruz)
+	for bz in [14.0, 21.0, 28.0]:
+		var anterior2 := Vector3(-11.0, 6.3, bz)
+		for i in range(1, 17):
+			var t := float(i) / 16.0
+			var p := Vector3(lerpf(-11.0, 11.0, t),
+				6.3 - sin(t * PI) * 0.8, bz)
+			var meio := (anterior2 + p) * 0.5
+			jogo.call("tex_box", "tecido", meio,
+				Vector3(anterior2.distance_to(p), 0.035, 0.035),
+				Color(0.15, 0.15, 0.16),
+				Vector3(0, 0, atan2(p.y - anterior2.y, p.x - anterior2.x)))
+			jogo.call("tex_box", "tecido", p + Vector3(0, -0.3, 0),
+				Vector3(0.5, 0.6, 0.04),
+				Color.html(CORES[(i + int(bz)) % CORES.size()]),
+				Vector3(0, 0, sin(float(i) * 1.9) * 0.08))
+			anterior2 = p
+			total += 1
+
+	# jardineiras e bancos a mais + segunda fileira de guarda-sois
+	for jx in [-7.5, 7.5]:
+		for jz in [10.0, 26.0]:
+			jogo.call("kit_place", "verde/jardineira",
+				Vector3(jx, 0.15, jz), 0.0, 0.0, false, 6.0)
+			total += 1
+	for bx2 in [-6.5, 6.5]:
+		jogo.call("tex_box", "madeira", Vector3(bx2, 0.75, 29.0),
+			Vector3(2.4, 0.18, 0.75), Color("#c99a68"))
+		jogo.call("tex_box", "metal", Vector3(bx2, 0.45, 29.0),
+			Vector3(2.2, 0.45, 0.6), Color("#7a7f87"))
+		total += 1
+	var ux2 := -70.0
+	while ux2 <= 70.0:
+		jogo.call("kit_place", "mobiliario/guarda_sol_a",
+			Vector3(ux2, 0.08, 97.0), 0.0, 0.0, false, 5.5)
+		ux2 += 20.0
+		total += 1
+
 	print("EXTRAS DO PACK APLICADOS: ", total, " itens")
 	return total
