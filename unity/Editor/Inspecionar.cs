@@ -1,0 +1,177 @@
+using UnityEditor;
+using UnityEngine;
+
+// Diagnóstico headless: o que o glTFast importou do GLB do personagem cria.
+public static class Inspecionar
+{
+    public static void Personagem()
+    {
+        var caminho = "Assets/Personagem/personagem-cria-rj.glb";
+        AssetDatabase.ImportAsset(caminho, ImportAssetOptions.ForceUpdate);
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(caminho);
+        Debug.Log("PERSONAGEM_PREFAB: " + (prefab != null ? prefab.name : "NULL"));
+        if (prefab != null)
+        {
+            foreach (var t in prefab.GetComponentsInChildren<Transform>(true))
+            {
+                var comps = t.GetComponents<Component>();
+                var nomes = "";
+                foreach (var c in comps) nomes += (c != null ? c.GetType().Name : "NULL") + ",";
+                Debug.Log("PERSONAGEM_NO: " + t.name + " comps=" + nomes);
+            }
+            var smr = prefab.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            if (smr != null && smr.sharedMesh != null)
+                Debug.Log("PERSONAGEM_MESH: tris=" + (smr.sharedMesh.triangles.Length / 3) +
+                          " bounds=" + smr.bounds.size + " mats=" + smr.sharedMaterials.Length);
+        }
+        foreach (var sub in AssetDatabase.LoadAllAssetsAtPath(caminho))
+            if (sub != null)
+                Debug.Log("PERSONAGEM_SUBASSET: " + sub.GetType().Name + " " + sub.name);
+        EditorApplication.Exit(prefab != null ? 0 : 1);
+    }
+
+    // Reproduz o Start() do Jogo em edit mode e conta o que foi construído.
+    // (Validação da v0.2 só compilou; nunca executou o Start — por isso o
+    // bug do shader URP inexistente passou e o mundo veio vazio.)
+    public static void TesteCena()
+    {
+        var cena = UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        var camGo = new GameObject("Main Camera");
+        camGo.AddComponent<Camera>().tag = "MainCamera";
+        var go = new GameObject("Jogo");
+        var jogo = go.AddComponent<Jogo>();
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Personagem/personagem-cria-rj.glb");
+        if (prefab != null)
+        {
+            var ped = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            ped.name = "PersonagemCria";
+            ped.transform.position = new Vector3(-8.5f, 0.14f, -52f);
+            ped.AddComponent<Pedestre>();
+        }
+        string erro = null;
+        try
+        {
+            typeof(Jogo).GetMethod("Start",
+                System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Instance).Invoke(jogo, null);
+        }
+        catch (System.Exception e) { erro = e.InnerException != null ? e.InnerException.ToString() : e.ToString(); }
+        int predios = 0, janelas = 0, total = 0;
+        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            total++;
+            if (t.name == "Predio") predios++;
+            if (t.name == "Janela") janelas++;
+        }
+        var carro = GameObject.Find("Carro");
+        var avenida = GameObject.Find("Avenida");
+        var cria = GameObject.Find("PersonagemCria");
+        var cam = Camera.main;
+        Debug.Log("TESTE_CENA: erro=" + (erro ?? "nenhum") +
+                  " totalObjetos=" + total + " predios=" + predios + " janelas=" + janelas +
+                  " avenida=" + (avenida != null) + " carro=" + (carro != null) +
+                  " cria=" + (cria != null) +
+                  " camPos=" + (cam != null ? cam.transform.position.ToString() : "null") +
+                  " carroPos=" + (carro != null ? carro.transform.position.ToString() : "null"));
+        bool ok = erro == null && predios >= 20 && avenida != null && carro != null && cria != null;
+        Debug.Log("TESTE_CENA_RESULTADO: " + (ok ? "PASS" : "FAIL"));
+        EditorApplication.Exit(ok ? 0 : 1);
+    }
+
+    // v0.5: prova que o carro NÃO some/cai no final (bug relatado pelo
+    // Rodrigo na v0.4): dirige em física simulada contra as bordas norte
+    // e leste, testa queda fora do mundo e desvirar.
+    public static void TesteBorda()
+    {
+        var cena = UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        var camGo = new GameObject("Main Camera");
+        camGo.AddComponent<Camera>().tag = "MainCamera";
+        var go = new GameObject("Jogo");
+        var jogo = go.AddComponent<Jogo>();
+        string erro = null;
+        try
+        {
+            typeof(Jogo).GetMethod("Start",
+                System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Instance).Invoke(jogo, null);
+        }
+        catch (System.Exception e) { erro = e.InnerException != null ? e.InnerException.ToString() : e.ToString(); }
+
+        var carro = GameObject.Find("Carro");
+        var rb = carro != null ? carro.GetComponent<Rigidbody>() : null;
+        int paredes = 0, placas = 0, estac = 0, barracas = 0, bandeiras = 0, casas = 0, degraus = 0, barreiras = 0, total = 0;
+        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            total++;
+            if (t.name.StartsWith("Parede")) paredes++;
+            if (t.name == "Placa") placas++;
+            if (t.name == "CarroEstacionado") estac++;
+            if (t.name == "BarracaFeira") barracas++;
+            if (t.name == "Bandeirinha") bandeiras++;
+            if (t.name == "CasaFavela") casas++;
+            if (t.name == "Escadaria") degraus++;
+            if (t.name == "BarreiraFim") barreiras++;
+        }
+        bool ok = erro == null && rb != null && paredes == 4 && placas >= 15 &&
+                  estac >= 14 && barracas == 8 && bandeiras >= 80 && casas >= 100 &&
+                  degraus >= 40 && barreiras >= 14;
+        string detalhe = "paredes=" + paredes + " placas=" + placas + " estacionados=" + estac +
+            " barracas=" + barracas + " bandeirinhas=" + bandeiras + " casasFavela=" + casas +
+            " degraus=" + degraus + " barreiras=" + barreiras + " objetos=" + total;
+
+        if (rb != null)
+        {
+            typeof(Jogo).GetField("jogando",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(jogo, true);
+            rb.isKinematic = false;
+            var modoAntigo = Physics.simulationMode;
+            Physics.simulationMode = SimulationMode.Script;
+            // A) acelera pro fim norte (morro): parede segura, sem sumir
+            carro.transform.position = new Vector3(2.5f, 1f, 132f);
+            carro.transform.rotation = Quaternion.identity;
+            rb.linearVelocity = new Vector3(0, 0, 28f);
+            rb.angularVelocity = Vector3.zero;
+            for (int i = 0; i < 400; i++) { Physics.Simulate(0.02f); jogo.VerificarLimites(); }
+            var pA = carro.transform.position;
+            bool okA = pA.z <= Jogo.LimZMax + 0.5f && pA.z > 120f && pA.y > -1f;
+            detalhe += " | norte z=" + pA.z.ToString("F1") + " y=" + pA.y.ToString("F1") + " ok=" + okA;
+            ok = ok && okA;
+            // B) acelera pra leste (mar): parede segura
+            carro.transform.position = new Vector3(84f, 1f, -40f);
+            carro.transform.rotation = Quaternion.Euler(0, 90f, 0);
+            rb.linearVelocity = new Vector3(28f, 0, 0);
+            rb.angularVelocity = Vector3.zero;
+            for (int i = 0; i < 400; i++) { Physics.Simulate(0.02f); jogo.VerificarLimites(); }
+            var pB = carro.transform.position;
+            bool okB = pB.x <= Jogo.LimX + 0.5f && pB.x > 70f && pB.y > -1f;
+            detalhe += " | leste x=" + pB.x.ToString("F1") + " y=" + pB.y.ToString("F1") + " ok=" + okB;
+            ok = ok && okB;
+            // C) caiu do mundo: respawn no último ponto seguro, NÃO no spawn
+            typeof(Jogo).GetField("ultimoSeguro",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(jogo, new Vector3(2.5f, 1f, 100f));
+            carro.transform.position = new Vector3(0, -10f, 0);
+            jogo.VerificarLimites();
+            var pC = carro.transform.position;
+            bool okC = pC.y > -2f && pC.z > 90f;
+            detalhe += " | queda respawn z=" + pC.z.ToString("F1") + " y=" + pC.y.ToString("F1") + " ok=" + okC;
+            ok = ok && okC;
+            // D) desvirar
+            carro.transform.rotation = Quaternion.Euler(0, 0, 180f);
+            jogo.Desvirar();
+            bool okD = carro.transform.up.y > 0.9f;
+            detalhe += " | desvirar upY=" + carro.transform.up.y.ToString("F2") + " ok=" + okD;
+            ok = ok && okD;
+            Physics.simulationMode = modoAntigo;
+        }
+        Debug.Log("TESTE_BORDA erro=" + (erro ?? "nenhum") + " " + detalhe);
+        Debug.Log("TESTE_BORDA_RESULTADO: " + (ok ? "PASS" : "FAIL"));
+        EditorApplication.Exit(ok ? 0 : 1);
+    }
+}
