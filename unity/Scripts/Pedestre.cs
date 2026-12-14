@@ -1,7 +1,8 @@
 using UnityEngine;
 
-// Pedestre/NPC: personagem cria RJ (GLB via glTFast, animação legacy)
-// andando de um lado pro outro (eixo Z na calçada/praia, eixo X na praça).
+// Pedestre/NPC animado andando de um lado pro outro (eixo Z na calcada,
+// eixo X na praca). Animator do GLB (glTFast) com clip em loop; fallback
+// legacy Animation se existir.
 public class Pedestre : MonoBehaviour
 {
     public float zMin = -72f, zMax = -44f, velocidade = 1.5f;
@@ -11,12 +12,13 @@ public class Pedestre : MonoBehaviour
 
     void Start()
     {
+        var animator = GetComponentInChildren<Animator>();
+        if (animator != null) animator.speed = 0.85f + velocidade * 0.18f;
         var anim = GetComponentInChildren<Animation>();
         if (anim != null)
         {
-            string clip = anim.GetClip("walk") != null ? "walk" : null;
-            if (clip == null)
-                foreach (AnimationState st in anim) { clip = st.name; break; }
+            string clip = null;
+            foreach (AnimationState st in anim) { clip = st.name; break; }
             if (clip != null)
             {
                 anim[clip].wrapMode = WrapMode.Loop;
