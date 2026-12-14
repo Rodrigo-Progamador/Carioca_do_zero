@@ -12,7 +12,7 @@ public static class Validacao
         var shader = Shader.Find("Standard");
         CriarMat("Assets/Resources/MatBase.mat", shader, null);
         var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(
-            "Assets/Resources/Asphalt033_1K-JPG_NormalGL.jpg");
+            "Assets/Resources/Asfalto_NormalGL.jpg");
         CriarMat("Assets/Resources/MatBaseNormal.mat", shader, normal);
         AssetDatabase.SaveAssets();
         Debug.Log("MATERIAIS_OK shader=" + (shader != null ? shader.name : "NULL"));
@@ -48,7 +48,7 @@ public static class Validacao
         var go = new GameObject("Jogo");
         var jogo = go.AddComponent<Jogo>();
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-            "Assets/Personagem/personagem-cria-rj.glb");
+            "Assets/Modelos/personagem-anim.glb");
         if (prefab != null)
         {
             var ped = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
@@ -108,12 +108,12 @@ public static class Validacao
         EditorApplication.Exit(erro == null && predios >= 20 ? 0 : 1);
     }
 
-    static void PrepararMateriaisSemSair()
+    public static void PrepararMateriaisSemSair()
     {
         var shader = Shader.Find("Standard");
         CriarMat("Assets/Resources/MatBase.mat", shader, null);
         var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(
-            "Assets/Resources/Asphalt033_1K-JPG_NormalGL.jpg");
+            "Assets/Resources/Asfalto_NormalGL.jpg");
         CriarMat("Assets/Resources/MatBaseNormal.mat", shader, normal);
         AssetDatabase.SaveAssets();
     }
