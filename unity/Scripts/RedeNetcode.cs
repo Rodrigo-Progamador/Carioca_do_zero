@@ -1,3 +1,4 @@
+#if NETCODE_RELAY
 using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -128,3 +129,5 @@ public class RedeNetcode : MonoBehaviour
         status = "Netcode: desconectado";
     }
 }
+
+#endif

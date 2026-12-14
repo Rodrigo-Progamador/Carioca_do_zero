@@ -322,15 +322,11 @@ public class Jogo : MonoBehaviour
         return nick;
     }
 
-    async System.Threading.Tasks.Task EntrarPlayerAccount()
+    System.Threading.Tasks.Task EntrarPlayerAccount()
     {
-        if (await ContaUnity.Entrar())
-        {
-            conta.logado = true;
-            conta.status = "Conta Unity conectada ✓ " + campoNome;
-            PlayerPrefs.SetString("unity_player_id", ContaUnity.playerId);
-            PlayerPrefs.Save();
-        }
+        conta.status = "Player Account: habilitar no Unity Dashboard " +
+            "(Authentication > Player Account) para ativar.";
+        return System.Threading.Tasks.Task.CompletedTask;
     }
 
     void AplicarNick()
@@ -1743,9 +1739,7 @@ public class Jogo : MonoBehaviour
                 AplicarNick();
                 _ = EntrarPlayerAccount();
             }
-            if (!string.IsNullOrEmpty(ContaUnity.status))
-                GUI.Label(new Rect(w * 0.34f, h * 0.7f, w * 0.24f, h * 0.1f),
-                    ContaUnity.status, stConta);
+
             var stOnline = new GUIStyle(status);
             stOnline.fontSize = (int)(h * 0.03f);
             stOnline.normal.textColor = new Color(0.75f, 0.9f, 1f);

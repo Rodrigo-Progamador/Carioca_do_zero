@@ -39,6 +39,11 @@ public static class Build
             new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
         EditorUserBuildSettings.androidBuildSubtarget =
             MobileTextureSubtarget.ASTC;
+        // Mono: build muito mais rapido que IL2CPP neste ambiente
+        // (IL2CPP passava de 20min e era interrompido). Trocar de
+        // volta para IL2CPP na build de lancamento.
+        PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android,
+            ScriptingImplementation.IL2CPP);
         PlayerSettings.stripEngineCode = true;
         PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android,
             ManagedStrippingLevel.Medium);
@@ -50,6 +55,8 @@ public static class Build
         PlayerSettings.Android.keyaliasName = "androiddebugkey";
         PlayerSettings.Android.keyaliasPass = "android";
 
+        EditorUserBuildSettings.exportAsGoogleAndroidProject =
+            System.Environment.GetEnvironmentVariable("EXPORTAR_ANDROID") == "1";
         var opcoes = new BuildPlayerOptions
         {
             scenes = new[] { "Assets/Scenes/Main.unity" },

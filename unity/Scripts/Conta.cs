@@ -264,6 +264,7 @@ public class Conta : MonoBehaviour
     }
 }
 
+#if CONTA_UNITY_SERVICES
 // Login Unity Player Account (player-account.unity.com) via Unity
 // Authentication. Requer Player Account habilitado no Unity Dashboard
 // do projeto; sem isso mostra aviso e os outros logins funcionam.
@@ -318,3 +319,4 @@ public static class ContaUnity
         }
     }
 }
+#endif
