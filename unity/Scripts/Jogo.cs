@@ -12,9 +12,9 @@ using UnityEngine.Rendering;
 // Texturas: ambientCG Asphalt033 e PavingStones128 (CC0).
 public class Jogo : MonoBehaviour
 {
-    public const string VersaoJogo = "0.6";
+    public const string VersaoJogo = "0.7";
     // limites jogáveis (paredes invisíveis um pouco além do visual)
-    public const float LimX = 100f, LimZMin = -152f, LimZMax = 152f;
+    public const float LimX = 104f, LimZMin = -152f, LimZMax = 152f;
     static readonly Vector3 Spawn = new Vector3(2.5f, 1.0f, -70f);
 
     Rigidbody rb;
@@ -38,6 +38,14 @@ public class Jogo : MonoBehaviour
     string aviso = "";
     float avisoAte;
     Transform mar;
+    // v0.7: personagem a pé + entrar/sair + atualizador do repositório
+    Jogador jogador;
+    Atualizador atualizador;
+    bool noCarro;
+    float camYaw = 90f, camPitch = 18f;
+    int joyId = -1, camId = -1;
+    Vector2 joyBase, joyVec, camUltimo;
+    bool correrToggle;
     // culling por distância (segura os 30 FPS com cidade maior)
     readonly List<Renderer> cullRenderers = new List<Renderer>();
     readonly List<Vector3> cullCentros = new List<Vector3>();
@@ -172,6 +180,19 @@ public class Jogo : MonoBehaviour
         Caixa("Avenida", new Vector3(0, -0.05f, 0), new Vector3(14, 0.1f, 304), asfalto);
         Caixa("RuaTransversal", new Vector3(5, -0.04f, -40f), new Vector3(170, 0.1f, 12),
             MatTex("Asphalt033_1K-JPG", new Vector2(45, 3)));
+        // v0.7 CIDADE MAIOR: ruas paralelas (bairro oeste e leste) +
+        // transversais cruzando — quarteirões de verdade
+        var asfaltoV = MatTex("Asphalt033_1K-JPG", new Vector2(3, 75));
+        var asfaltoH = MatTex("Asphalt033_1K-JPG", new Vector2(45, 3));
+        Caixa("RuaOeste", new Vector3(-60f, -0.05f, 0), new Vector3(11, 0.1f, 304), asfaltoV);
+        Caixa("RuaLeste", new Vector3(40f, -0.05f, 0), new Vector3(11, 0.1f, 304), asfaltoV);
+        foreach (float zt in new[] { -110f, 20f, 100f })
+            Caixa("RuaTransversal2", new Vector3(-17f, -0.045f, zt), new Vector3(166, 0.1f, 11), asfaltoH);
+        foreach (float xr in new[] { -60f, 40f })
+            for (int i = -14; i <= 14; i++)
+                Caixa("Faixa", new Vector3(xr, 0.01f, i * 10f), new Vector3(0.25f, 0.02f, 4f), Mat(new Color(1f, 0.85f, 0.2f)));
+        Placa("BAIRRO OESTE", new Vector3(-60f, 5.5f, -104f), 0f, new Color(0.75f, 0.35f, 0.1f), 9f);
+        Placa("VILA NOVA", new Vector3(40f, 5.5f, 26f), 0f, new Color(0.15f, 0.6f, 0.45f), 8f);
         Caixa("CalcadaE", new Vector3(-9.5f, 0.02f, 0), new Vector3(5, 0.24f, 304), calcada);
         Caixa("CalcadaD", new Vector3(9.5f, 0.02f, 0), new Vector3(5, 0.24f, 304), calcada);
         var faixa = Mat(new Color(1f, 0.85f, 0.2f));
@@ -272,6 +293,15 @@ public class Jogo : MonoBehaviour
         CriarCarro();
         AdotarGol();
         ultimoSeguro = Spawn;
+        atualizador = gameObject.AddComponent<Atualizador>();
+        var jogGo = GameObject.Find("Jogador");
+        if (jogGo != null)
+        {
+            jogador = jogGo.GetComponent<Jogador>();
+            if (jogador == null) jogador = jogGo.AddComponent<Jogador>();
+            jogador.Teleportar(new Vector3(-6f, 0.3f, -64f), 90f);
+            jogador.ativo = false;
+        }
 
         cam = Camera.main;
         if (cam == null) cam = new GameObject("Camera").AddComponent<Camera>();
@@ -283,8 +313,8 @@ public class Jogo : MonoBehaviour
         AplicarConfig();
         RegistrarCull();
         rb.isKinematic = true;
-        cam.transform.position = carro.position + new Vector3(6f, 3f, -9f);
-        cam.transform.LookAt(carro.position + Vector3.up * 1f);
+        cam.transform.position = new Vector3(-13f, 3.2f, -74f);
+        cam.transform.LookAt(new Vector3(-2f, 1.2f, -66f));
         try { StartCoroutine(ChecarApi()); } catch (System.Exception) { }
     }
 
@@ -313,7 +343,7 @@ public class Jogo : MonoBehaviour
             var t = r.transform;
             bool doCarro = false;
             for (var p = t; p != null; p = p.parent)
-                if (p.name == "Carro" || p.name == "PersonagemCria") { doCarro = true; break; }
+                if (p.name == "Carro" || p.name == "PersonagemCria" || p.name == "Jogador") { doCarro = true; break; }
             if (doCarro) continue;
             var b = r.bounds;
             if (Mathf.Max(b.size.x, b.size.z) > 70f) continue; // chão/mar/avenida
@@ -485,6 +515,93 @@ public class Jogo : MonoBehaviour
             RespawnSeguro("Recolocado na rua");
     }
 
+    public bool PertoDoCarro()
+    {
+        return jogador != null && carro != null &&
+            Vector3.Distance(jogador.transform.position, carro.position) < 4.5f;
+    }
+
+    public void EntrarCarro()
+    {
+        if (noCarro || jogador == null) return;
+        noCarro = true;
+        jogador.ativo = false;
+        jogador.gameObject.SetActive(false);
+        rb.isKinematic = false;
+        aviso = "Dirigindo o Gol GT — SAIR pra descer";
+        avisoAte = Time.time + 2.5f;
+        cam.transform.position = carro.position - carro.forward * 8.5f + Vector3.up * 3.4f;
+        cam.transform.LookAt(carro.position + Vector3.up * 1.2f);
+    }
+
+    public void SairCarro()
+    {
+        if (!noCarro || jogador == null) return;
+        noCarro = false;
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+        rb.isKinematic = true;
+        jogador.gameObject.SetActive(true);
+        Vector3 lado = carro.position - carro.right * 2.2f;
+        lado.y = Mathf.Max(carro.position.y, 0.3f);
+        jogador.Teleportar(lado, carro.rotation.eulerAngles.y);
+        jogador.ativo = true;
+        camYaw = carro.rotation.eulerAngles.y;
+        aviso = "A pé — joystick pra andar";
+        avisoAte = Time.time + 2.5f;
+    }
+
+    void LerEntradaPe()
+    {
+        float w = Screen.width, h = Screen.height;
+        Vector2 teclado = Vector2.zero;
+        if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) teclado.y += 1f;
+        if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) teclado.y -= 1f;
+        if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) teclado.x += 1f;
+        if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) teclado.x -= 1f;
+        jogador.entrada = teclado;
+        jogador.correr = correrToggle || Input.GetKey(KeyCode.LeftShift);
+        if (Input.GetKeyDown(KeyCode.Space)) jogador.Pular();
+        if (Input.GetKeyDown(KeyCode.J)) jogador.Soco();
+        if (Input.GetKeyDown(KeyCode.G)) jogador.Dancar();
+        if (Input.GetKeyDown(KeyCode.F) && PertoDoCarro()) EntrarCarro();
+
+        for (int i = 0; i < Input.touchCount; i++)
+        {
+            var t = Input.GetTouch(i);
+            Vector2 p = t.position;
+            bool zonaJoy = p.x < w * 0.42f && p.y < h * 0.62f;
+            bool zonaBotao = p.x > w * 0.72f && p.y < h * 0.62f;
+            if (t.phase == TouchPhase.Began)
+            {
+                if (zonaJoy && joyId < 0) { joyId = t.fingerId; joyBase = p; joyVec = Vector2.zero; }
+                else if (!zonaBotao && camId < 0) { camId = t.fingerId; camUltimo = p; }
+            }
+            else if (t.phase == TouchPhase.Moved || t.phase == TouchPhase.Stationary)
+            {
+                if (t.fingerId == joyId)
+                {
+                    joyVec = (p - joyBase) / (h * 0.16f);
+                    if (joyVec.magnitude > 1f) joyVec = joyVec.normalized;
+                    jogador.entrada = joyVec;
+                }
+                else if (t.fingerId == camId)
+                {
+                    Vector2 d = p - camUltimo;
+                    camUltimo = p;
+                    camYaw += d.x * 0.25f;
+                    camPitch = Mathf.Clamp(camPitch - d.y * 0.18f, -5f, 55f);
+                }
+            }
+            else if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled)
+            {
+                if (t.fingerId == joyId) { joyId = -1; joyVec = Vector2.zero; jogador.entrada = Vector2.zero; }
+                if (t.fingerId == camId) camId = -1;
+            }
+        }
+        jogador.camYaw = camYaw;
+    }
+
     void LerEntrada()
     {
         esq = Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow);
@@ -497,13 +614,11 @@ public class Jogo : MonoBehaviour
         {
             var t = Input.GetTouch(i);
             Vector2 p = t.position;
-            if (p.x < w * 0.16f && p.y < h * 0.42f) esq = true;
-            else if (p.x < w * 0.32f && p.y < h * 0.42f) dir = true;
-            else if (p.x > w * 0.84f && p.y < h * 0.45f) acel = true;
-            else if (p.x > w * 0.68f && p.x <= w * 0.84f && p.y < h * 0.45f) freio = true;
-            else if (p.x > w * 0.68f && p.y >= h * 0.45f && p.y < h * 0.72f) mao = true;
-            if (t.phase == TouchPhase.Began && p.x > w * 0.82f && p.y > h * 0.82f)
-                primeiraPessoa = !primeiraPessoa;
+            if (p.x < w * 0.125f && p.y < h * 0.36f) esq = true;
+            else if (p.x < w * 0.24f && p.y < h * 0.36f) dir = true;
+            else if (p.x > w * 0.87f && p.y < h * 0.42f) acel = true;
+            else if (p.x > w * 0.755f && p.x <= w * 0.87f && p.y < h * 0.42f) freio = true;
+            else if (p.x > w * 0.755f && p.x <= w * 0.87f && p.y >= h * 0.42f && p.y < h * 0.64f) mao = true;
         }
         if (Input.GetKeyDown(KeyCode.C)) primeiraPessoa = !primeiraPessoa;
         if (Input.GetKeyDown(KeyCode.R)) Desvirar();
@@ -511,7 +626,7 @@ public class Jogo : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (rb == null || !jogando) return;
+        if (rb == null || !jogando || !noCarro) return;
         float direcao = (dir ? 1f : 0f) - (esq ? 1f : 0f);
         float vel = rb.linearVelocity.magnitude * 3.6f;
         float angulo = direcao * Mathf.Lerp(32f, 12f, Mathf.Clamp01(vel / 90f));
@@ -552,12 +667,27 @@ public class Jogo : MonoBehaviour
         if (tempoCull > 0.4f) { tempoCull = 0f; AplicarCull(); }
         if (!jogando)
         {
-            float t = Time.time * 0.15f;
-            cam.transform.position = carro.position + new Vector3(Mathf.Sin(t) * 9f, 3f, Mathf.Cos(t) * -9f);
-            cam.transform.LookAt(carro.position + Vector3.up * 1f);
+            float t = Time.time * 0.12f;
+            Vector3 foco = new Vector3(-2f, 1.2f, -66f);
+            cam.transform.position = foco + new Vector3(Mathf.Sin(t) * 10f, 3.2f, Mathf.Cos(t) * 10f);
+            cam.transform.LookAt(foco);
+            return;
+        }
+        if (!noCarro && jogador != null)
+        {
+            LerEntradaPe();
+            // câmera 3ª pessoa orbitando o personagem
+            Quaternion rotCam = Quaternion.Euler(camPitch, camYaw, 0f);
+            Vector3 alvo = jogador.transform.position + Vector3.up * 1.7f;
+            Vector3 posCam = alvo - rotCam * Vector3.forward * 6.5f;
+            posCam.y = Mathf.Max(posCam.y, 0.6f);
+            cam.transform.position = Vector3.Lerp(cam.transform.position, posCam,
+                Time.deltaTime * 10f);
+            cam.transform.LookAt(alvo);
             return;
         }
         LerEntrada();
+        if (Input.GetKeyDown(KeyCode.F)) SairCarro();
         for (int i = 0; i < 4; i++)
         {
             rodas[i].GetWorldPose(out Vector3 p, out Quaternion q);
@@ -651,38 +781,84 @@ public class Jogo : MonoBehaviour
             var sub = new GUIStyle(status);
             sub.normal.textColor = new Color(1f, 0.9f, 0.5f);
             GUI.Label(new Rect(0, h * 0.2f, w, h * 0.07f),
-                "Sketchfab BR · Gol GT · Favela · Praia — v" + VersaoJogo + "", sub);
+                "Personagem a pé · Gol GT · Cidade maior — v" + VersaoJogo, sub);
             GUI.Label(new Rect(0, h * 0.28f, w, h * 0.08f), statusApi, status);
+            if (atualizador != null)
+            {
+                var stc = new GUIStyle(status);
+                stc.fontSize = (int)(h * 0.034f);
+                stc.normal.textColor = new Color(0.75f, 0.9f, 1f);
+                GUI.Label(new Rect(0, h * 0.36f, w, h * 0.06f), atualizador.status, stc);
+            }
             if (GUI.Button(new Rect(w * 0.35f, h * 0.58f, w * 0.3f, h * 0.17f), "JOGAR", botao))
             {
+                // v0.7: começa A PÉ (personagem é o foco); carro é opção
                 jogando = true;
-                rb.isKinematic = false;
-                cam.transform.position = carro.position - carro.forward * 8.5f + Vector3.up * 3.4f;
-                cam.transform.LookAt(carro.position + Vector3.up * 1.2f);
+                noCarro = false;
+                rb.isKinematic = true;
+                if (jogador != null) jogador.ativo = true;
+                camYaw = 90f; camPitch = 18f;
+                aviso = "Joystick pra andar · arrasta pra girar a câmera";
+                avisoAte = Time.time + 4f;
             }
             if (GUI.Button(new Rect(w * 0.4f, h * 0.79f, w * 0.2f, h * 0.12f), "CONFIG", botao))
                 mostrandoConfig = true;
             return;
         }
-        var estilo = new GUIStyle(GUI.skin.label) { fontSize = (int)(h * 0.045f), fontStyle = FontStyle.Bold };
+        var estilo = new GUIStyle(GUI.skin.label) { fontSize = (int)(h * 0.04f), fontStyle = FontStyle.Bold };
         estilo.normal.textColor = Color.white;
-        float kmh = rb != null ? rb.linearVelocity.magnitude * 3.6f : 0f;
-        GUI.Label(new Rect(16, 10, w * 0.4f, h * 0.08f), $"FPS {fps:0}", estilo);
-        GUI.Label(new Rect(w * 0.38f, 10, w * 0.3f, h * 0.08f), $"{kmh:0} km/h", estilo);
+        GUI.Label(new Rect(14, 8, w * 0.3f, h * 0.07f), $"FPS {fps:0}", estilo);
+        if (atualizador != null && atualizador.progresso >= 0f)
+        {
+            var stp = new GUIStyle(status); stp.fontSize = (int)(h * 0.032f);
+            GUI.Label(new Rect(0, h * 0.02f, w, h * 0.06f), atualizador.status, stp);
+        }
         if (Time.time < avisoAte)
         {
             var av = new GUIStyle(status); av.normal.textColor = new Color(1f, 0.85f, 0.4f);
-            GUI.Label(new Rect(0, h * 0.14f, w, h * 0.08f), aviso, av);
+            GUI.Label(new Rect(0, h * 0.12f, w, h * 0.08f), aviso, av);
         }
-        var botaoJogo = new GUIStyle(GUI.skin.button) { fontSize = (int)(h * 0.04f), fontStyle = FontStyle.Bold };
-        GUI.Button(new Rect(w * 0.02f, h * 0.62f, w * 0.13f, h * 0.32f), "◀ ESQ", botaoJogo);
-        GUI.Button(new Rect(w * 0.17f, h * 0.62f, w * 0.13f, h * 0.32f), "DIR ▶", botaoJogo);
-        GUI.Button(new Rect(w * 0.85f, h * 0.58f, w * 0.13f, h * 0.36f), "ACELERAR", botaoJogo);
-        GUI.Button(new Rect(w * 0.70f, h * 0.58f, w * 0.13f, h * 0.36f), "FREIO/RÉ", botaoJogo);
-        GUI.Button(new Rect(w * 0.70f, h * 0.32f, w * 0.13f, h * 0.22f), "FREIO MÃO", botaoJogo);
-        if (GUI.Button(new Rect(w * 0.84f, h * 0.03f, w * 0.14f, h * 0.13f), "CAMERA", botaoJogo))
-            primeiraPessoa = !primeiraPessoa;
-        if (GUI.Button(new Rect(w * 0.68f, h * 0.03f, w * 0.14f, h * 0.13f), "DESVIRAR", botaoJogo))
-            Desvirar();
+        var botaoJogo = new GUIStyle(GUI.skin.button) { fontSize = (int)(h * 0.036f), fontStyle = FontStyle.Bold };
+        Color corAntes = GUI.color;
+        GUI.color = new Color(1f, 1f, 1f, 0.72f); // botões menores/translúcidos
+        if (!noCarro && jogador != null)
+        {
+            // joystick visual (base fixa quando solto, segue o dedo quando ativo)
+            Vector2 baseJoy = joyId >= 0 ? joyBase : new Vector2(w * 0.13f, h * 0.24f);
+            float raio = h * 0.16f;
+            GUI.Box(new Rect(baseJoy.x - raio, h - baseJoy.y - raio, raio * 2, raio * 2), "");
+            Vector2 knob = baseJoy + joyVec * raio * 0.75f;
+            GUI.Box(new Rect(knob.x - raio * 0.42f, h - knob.y - raio * 0.42f,
+                raio * 0.84f, raio * 0.84f), "●");
+            if (GUI.Button(new Rect(w * 0.86f, h * 0.66f, w * 0.115f, h * 0.2f), "PULAR", botaoJogo))
+                jogador.Pular();
+            if (GUI.Button(new Rect(w * 0.86f, h * 0.42f, w * 0.115f, h * 0.2f),
+                    correrToggle ? "CORRER ✓" : "CORRER", botaoJogo))
+                correrToggle = !correrToggle;
+            if (GUI.Button(new Rect(w * 0.735f, h * 0.66f, w * 0.115f, h * 0.2f), "SOCO", botaoJogo))
+                jogador.Soco();
+            if (GUI.Button(new Rect(w * 0.735f, h * 0.42f, w * 0.115f, h * 0.2f), "DANÇA", botaoJogo))
+                jogador.Dancar();
+            if (PertoDoCarro() &&
+                GUI.Button(new Rect(w * 0.42f, h * 0.78f, w * 0.16f, h * 0.15f), "ENTRAR 🚗", botaoJogo))
+                EntrarCarro();
+        }
+        else
+        {
+            float kmh = rb != null ? rb.linearVelocity.magnitude * 3.6f : 0f;
+            GUI.Label(new Rect(w * 0.44f, 8, w * 0.2f, h * 0.07f), $"{kmh:0} km/h", estilo);
+            GUI.Button(new Rect(w * 0.02f, h * 0.68f, w * 0.1f, h * 0.26f), "◀ ESQ", botaoJogo);
+            GUI.Button(new Rect(w * 0.135f, h * 0.68f, w * 0.1f, h * 0.26f), "DIR ▶", botaoJogo);
+            GUI.Button(new Rect(w * 0.875f, h * 0.62f, w * 0.105f, h * 0.32f), "ACELERAR", botaoJogo);
+            GUI.Button(new Rect(w * 0.76f, h * 0.62f, w * 0.105f, h * 0.32f), "FREIO/RÉ", botaoJogo);
+            GUI.Button(new Rect(w * 0.76f, h * 0.4f, w * 0.105f, h * 0.18f), "FREIO MÃO", botaoJogo);
+            if (GUI.Button(new Rect(w * 0.875f, h * 0.03f, w * 0.105f, h * 0.11f), "CAMERA", botaoJogo))
+                primeiraPessoa = !primeiraPessoa;
+            if (GUI.Button(new Rect(w * 0.76f, h * 0.03f, w * 0.105f, h * 0.11f), "DESVIRAR", botaoJogo))
+                Desvirar();
+            if (GUI.Button(new Rect(w * 0.42f, h * 0.84f, w * 0.16f, h * 0.12f), "SAIR 🚶", botaoJogo))
+                SairCarro();
+        }
+        GUI.color = corAntes;
     }
 }

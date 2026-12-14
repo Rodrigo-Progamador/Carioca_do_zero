@@ -41,6 +41,16 @@ public static class Build
                 var ped = pedestre.AddComponent<Pedestre>();
                 ped.zMin = n[2]; ped.zMax = n[3]; ped.velocidade = n[4];
             }
+            // v0.7: JOGADOR a pé (cria RJ) — spawn na calçada perto do Gol
+            var jogadorGo = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            jogadorGo.name = "Jogador";
+            jogadorGo.transform.position = new Vector3(-6f, 0.3f, -64f);
+            jogadorGo.transform.rotation = Quaternion.Euler(0, 90f, 0);
+            var cc = jogadorGo.AddComponent<CharacterController>();
+            cc.height = 1.75f; cc.radius = 0.35f;
+            cc.center = new Vector3(0, 0.9f, 0);
+            jogadorGo.AddComponent<Jogador>();
+            Debug.Log("JOGADOR_NO_BUILD: ok");
             var feira = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             feira.name = "PersonagemCria";
             feira.transform.position = new Vector3(-36f, 0.16f, -40f);
@@ -59,8 +69,8 @@ public static class Build
 
         PlayerSettings.productName = "Cidade Unity Teste";
         PlayerSettings.companyName = "Rodrigo";
-        PlayerSettings.bundleVersion = "0.6";
-        PlayerSettings.Android.bundleVersionCode = 6;
+        PlayerSettings.bundleVersion = "0.7";
+        PlayerSettings.Android.bundleVersionCode = 7;
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.rodrigo.cidadeunity");
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.allowedAutorotateToPortrait = false;

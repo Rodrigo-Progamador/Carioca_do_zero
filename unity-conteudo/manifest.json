@@ -1,0 +1,17 @@
+{
+ "versao": "1",
+ "itens": [
+  {
+   "nome": "orelhao-spawn",
+   "arquivo": "orelhao.glb.b64",
+   "sha256": "227bce3472df307d0c49b9761d42285a3cf42c17051a836cafa11c25cd2cfcbf",
+   "pos": [
+    -8.6,
+    0.14,
+    -58
+   ],
+   "rotY": 90,
+   "altura": 2.3
+  }
+ ]
+}
