@@ -55,6 +55,13 @@ async def on_ready():
     await bot.tree.sync()
     await bot.change_presence(activity=discord.Game("Carioca RP 🏙️ em desenvolvimento"))
     print(f"Bot online: {bot.user} em {len(bot.guilds)} servidor(es)")
+    for guild in bot.guilds:
+        try:
+            feitos = await montar_servidor(guild)
+            if feitos:
+                print(f"Setup em {guild.name}: {feitos}")
+        except Exception as exc:  # sem permissão etc. — /setup manual continua valendo
+            print(f"Setup automático falhou em {guild.name}: {exc}")
 
 
 @bot.event
