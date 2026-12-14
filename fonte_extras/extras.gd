@@ -112,7 +112,7 @@ static func aplicar(jogo: Node) -> int:
 	jogo.add_child(letreiro)
 	(jogo.get("nos_streaming") as Array).append(letreiro)
 	var sub := Label3D.new()
-	sub.text = "atualização v0.10.3 • só o carro Shift"
+	sub.text = "atualização v0.10.4 • 3 carros novos + 1ª pessoa"
 	sub.font_size = 72
 	sub.pixel_size = 0.0033
 	sub.modulate = Color("#ffe9a8")
@@ -214,13 +214,27 @@ static func aplicar(jogo: Node) -> int:
 		ux2 += 20.0
 		total += 1
 
-	# -------------------------------------------------- carros novos
-	# v0.10.3: nenhum carro novo ainda. Quando o Rodrigo mandar os
-	# carros novos, o spawn deles entra AQUI, depois da remocao dos
-	# antigos: modelo no pack (GLB lido via GLTFDocument, como o
-	# hatch tunado fazia), VehicleBody3D/RigidBody3D com script de
-	# carro do APK, grupo "carros", jogo.carros, counts["carros"] e
-	# malhas em nos_streaming. Nao reintroduzir a frota antiga.
+	# -------------------------------------------------- v0.10.4
+	# 3 carros novos que o Rodrigo mandou (hatch esportivo,
+	# picape e sedan), dirigiveis com fisica Shift, DEPOIS da
+	# remocao dos antigos. NENHUMA peca foi tirada dos modelos:
+	# logos/letterings, interior, bancos, painel, volante e
+	# motor/cofre preservados (so simplificacao de malha e
+	# texturas menores). Creditos em fonte_extras/CREDITOS_
+	# CARROS_NOVOS.txt e letreiro discreto na avenida.
+	total += _spawn_carros_novos(jogo)
+	# camera em 1a pessoa no carro (botao CAMERA / tecla C ou V)
+	if jogo.get_node_or_null("CameraPrimeiraPessoaPack") == null:
+		var caminho_cam := "res://extras/camera_primeira_pessoa.gd"
+		if not ResourceLoader.exists(caminho_cam):
+			caminho_cam = "res://repo-packs/fonte_extras/" \
+				+ "camera_primeira_pessoa.gd"
+		if ResourceLoader.exists(caminho_cam):
+			var controlador := Node.new()
+			controlador.name = "CameraPrimeiraPessoaPack"
+			controlador.set_script(load(caminho_cam))
+			jogo.add_child(controlador)
+			total += 1
 
 	print("EXTRAS DO PACK APLICADOS: ", total, " itens")
 	return total
@@ -289,3 +303,239 @@ static func _remover_carros_antigos(jogo: Node) -> int:
 	print("EXTRAS v0.10.3: ", removidos.size(),
 		" carros antigos removidos, restam ", ficam.size())
 	return 1
+
+
+## ---------------------------------------------------------- v0.10.4
+## Carros novos do Rodrigo. Modelo canonico do otimizador:
+## frente = -Z (igual ao Shift), chao y=0, rodas separadas
+## Roda_FL/FR/RL/RR com pivo no eixo. Tuning distinto por carro.
+const CARROS_NOVOS := [
+	{
+		"nome": "Carro_HATCH_ESPORTIVO", "modelo": "hatch_esportivo",
+		"arquivo": "hatch_esportivo.glb",
+		"pos": Vector3(13.0, 0.12, 5.4), "rot_y": -PI * 0.5,
+		"massa": 1280.0, "tam": Vector3(1.82, 1.49, 4.28),
+		"centros": [Vector3(-0.764, 0.320, -1.264),
+			Vector3(0.764, 0.320, -1.264),
+			Vector3(-0.744, 0.320, 1.379),
+			Vector3(0.744, 0.320, 1.379)],
+		"raio_roda": 0.320, "banco_1p": Vector3(-0.30, 1.04, 0.10),
+		"fov_1p": 76.0,
+		"tuning": {"wheel_base": 2.64, "track": 1.51,
+			"max_torque": 540.0, "max_rpm": 7000.0,
+			"max_tire_turn_angle": 30.0, "tire_turn_speed": 2.8,
+			"ride_frequency": [1.9, 1.9, 1.8, 1.8],
+			"gear_ratio": [-3.4, 0.0, 3.5, 2.1, 1.45, 1.05, 0.8],
+			"final_drive": 4.1, "max_clutch_torque": 720.0,
+			"wheel_mass": 10.0, "brush_mu": 1.6},
+	},
+	{
+		"nome": "Carro_SEDAN", "modelo": "sedan",
+		"arquivo": "sedan.glb",
+		"pos": Vector3(-13.0, 0.12, 5.4), "rot_y": -PI * 0.5,
+		"massa": 1320.0, "tam": Vector3(1.80, 1.59, 4.47),
+		"centros": [Vector3(-0.722, 0.300, -1.382),
+			Vector3(0.722, 0.300, -1.382),
+			Vector3(-0.722, 0.300, 1.214),
+			Vector3(0.722, 0.300, 1.214)],
+		"raio_roda": 0.300, "banco_1p": Vector3(-0.38, 1.12, -0.08),
+		"fov_1p": 74.0,
+		"tuning": {"wheel_base": 2.60, "track": 1.44,
+			"max_torque": 450.0, "max_rpm": 6500.0,
+			"max_tire_turn_angle": 26.0, "tire_turn_speed": 2.3,
+			"ride_frequency": [1.6, 1.6, 1.5, 1.5],
+			"gear_ratio": [-3.4, 0.0, 3.6, 2.2, 1.5, 1.1, 0.85],
+			"final_drive": 4.3, "max_clutch_torque": 620.0,
+			"wheel_mass": 9.0, "brush_mu": 1.5},
+	},
+	{
+		"nome": "Carro_PICAPE", "modelo": "picape",
+		"arquivo": "picape.glb",
+		"pos": Vector3(-27.0, 0.12, 5.4), "rot_y": -PI * 0.5,
+		"massa": 1680.0, "tam": Vector3(1.92, 1.81, 4.94),
+		"centros": [Vector3(-0.791, 0.353, -1.560),
+			Vector3(0.797, 0.353, -1.560),
+			Vector3(-0.791, 0.353, 1.452),
+			Vector3(0.797, 0.353, 1.452)],
+		"raio_roda": 0.353, "banco_1p": Vector3(-0.42, 1.28, -0.38),
+		"fov_1p": 74.0,
+		"tuning": {"wheel_base": 3.01, "track": 1.59,
+			"max_torque": 720.0, "max_rpm": 5500.0,
+			"max_tire_turn_angle": 24.0, "tire_turn_speed": 1.9,
+			"ride_frequency": [1.5, 1.5, 1.4, 1.4],
+			"max_compression": [0.24, 0.24, 0.24, 0.24],
+			"gear_ratio": [-3.6, 0.0, 3.9, 2.4, 1.6, 1.15, 0.9],
+			"final_drive": 4.5, "max_clutch_torque": 950.0,
+			"wheel_mass": 12.0, "brush_mu": 1.35,
+			"rl_torque_engine": true, "rr_torque_engine": true,
+			"max_brake_torque": 9000.0},
+	},
+]
+
+
+static func _spawn_carros_novos(jogo: Node) -> int:
+	# APK antigo sem Shift (v0.9/Godot 4.3): nao spawna e nao
+	# quebra; prioridade e o APK v0.10 com Shift.
+	if not ResourceLoader.exists("res://scripts/carro_shift.gd"):
+		print("EXTRAS v0.10.4: sem Shift neste APK, ",
+			"carros novos nao spawnados")
+		return 0
+	var script_carro: Script = load("res://scripts/carro_shift.gd")
+	var colocados := 0
+	for dados in CARROS_NOVOS:
+		if _spawn_um_carro_novo(jogo, script_carro, dados):
+			colocados += 1
+	if colocados > 0:
+		_letreiro_creditos_carros(jogo)
+	print("EXTRAS v0.10.4: ", colocados, " carros novos na avenida")
+	return colocados
+
+
+static func _spawn_um_carro_novo(jogo: Node, script_carro: Script,
+		dados: Dictionary) -> bool:
+	var caminho := "res://extras/carros/" + str(dados["arquivo"])
+	if not FileAccess.file_exists(caminho):
+		caminho = "res://assets_extras/carros/" + str(dados["arquivo"])
+	if not FileAccess.file_exists(caminho):
+		push_warning("carro novo sem GLB: " + caminho)
+		return false
+	var bytes := FileAccess.get_file_as_bytes(caminho)
+	var doc := GLTFDocument.new()
+	var estado := GLTFState.new()
+	if doc.append_from_buffer(bytes, "", estado) != OK:
+		push_warning("GLB nao leu: " + caminho)
+		return false
+	var modelo := doc.generate_scene(estado) as Node3D
+	if modelo == null:
+		return false
+	modelo.name = "Modelo"
+
+	var carro := RigidBody3D.new()
+	carro.set_script(script_carro)
+	carro.name = dados["nome"]
+	carro.position = dados["pos"]
+	carro.rotation.y = dados["rot_y"]
+	carro.mass = dados["massa"]
+	carro.set("modelo", dados["modelo"])
+	carro.set("physics_hz", 120)
+	var valores: Resource = script_carro.call("criar_valores")
+	var tuning: Dictionary = dados["tuning"]
+	for chave in tuning:
+		valores.set(chave, tuning[chave])
+	valores.set("wheel_radius", dados["raio_roda"])
+	carro.set("values", valores)
+	carro.set("input_controller", script_carro.call("criar_input"))
+	carro.set_meta("camera_1p_banco", dados["banco_1p"])
+	carro.set_meta("camera_1p_fov", dados["fov_1p"])
+
+	var tam: Vector3 = dados["tam"]
+	var corpo := CollisionShape3D.new()
+	var caixa := BoxShape3D.new()
+	caixa.size = Vector3(tam.x - 0.12, tam.y - 0.55, tam.z - 0.15)
+	corpo.shape = caixa
+	corpo.position = Vector3(0, tam.y * 0.5 + 0.05, 0)
+	carro.add_child(corpo)
+
+	var pivo := Node3D.new()
+	pivo.name = "VisualCarro"
+	carro.add_child(pivo)
+	carro.set("visual", pivo)
+	pivo.add_child(modelo)
+
+	# rodas do modelo vao pros raios do Shift (Suporte/Giro),
+	# igual ao SHIFT TESTE: suspensao move o Suporte pro contato,
+	# direcao gira o raio e o pneu gira o Giro em rotation.x
+	var nomes_rodas := ["Roda_FL", "Roda_FR", "Roda_RL", "Roda_RR"]
+	var centros: Array = dados["centros"]
+	var raio_roda: float = dados["raio_roda"]
+	var raios: Array[RayCast3D] = []
+	for i in 4:
+		var centro: Vector3 = centros[i]
+		var raio := RayCast3D.new()
+		raio.name = "RodaShift%d" % i
+		raio.position = centro + Vector3(0, 0.30, 0)
+		raio.target_position = Vector3(0,
+			-(0.30 + raio_roda + 0.12), 0)
+		raio.enabled = true
+		var suporte := Node3D.new()
+		suporte.name = "Suporte"
+		raio.add_child(suporte)
+		var giro := Node3D.new()
+		giro.name = "Giro"
+		giro.position = Vector3(0, raio_roda, 0)
+		suporte.add_child(giro)
+		var roda := modelo.get_node_or_null(nomes_rodas[i]) as Node3D
+		if roda:
+			modelo.remove_child(roda)
+			giro.add_child(roda)
+			roda.position = Vector3.ZERO
+			roda.rotation = Vector3.ZERO
+		carro.add_child(raio)
+		raios.append(raio)
+	carro.set("wheels", raios)
+
+	# interior com metalicidade alta estoura no branco na 1a
+	# pessoa (sol do jogo): baixa so o material, nenhuma peca sai
+	for no in carro.find_children("*", "MeshInstance3D", true, false):
+		var mi2 := no as MeshInstance3D
+		if mi2.mesh == null:
+			continue
+		for sup in mi2.mesh.get_surface_count():
+			var mat := mi2.mesh.surface_get_material(sup) \
+				as StandardMaterial3D
+			if mat == null:
+				continue
+			var nome_mat := mat.resource_name.to_lower()
+			if "interior" in nome_mat or "int_color" in nome_mat \
+					or "interno" in nome_mat or "banco" in nome_mat \
+					or "panel" in nome_mat or "salon" in nome_mat \
+					or "material_25" in nome_mat:
+				var ajustado := mat.duplicate() as StandardMaterial3D
+				ajustado.metallic = minf(ajustado.metallic, 0.08)
+				ajustado.roughness = maxf(ajustado.roughness, 0.75)
+				ajustado.albedo_color = ajustado.albedo_color \
+					* Color(0.38, 0.38, 0.42, 1.0)
+				mi2.set_surface_override_material(sup, ajustado)
+
+	# streaming por distancia em todas as malhas (carroceria,
+	# interior, motor, logos e rodas: nada removido)
+	var streaming: Array = jogo.get("nos_streaming")
+	for no in carro.find_children("*", "MeshInstance3D", true, false):
+		var mi := no as MeshInstance3D
+		mi.visibility_range_end = 150.0
+		mi.visibility_range_end_margin = 14.0
+		if streaming != null:
+			streaming.append(mi)
+
+	jogo.add_child(carro)
+	# centro de massa mais alto na picape, baixo no hatch
+	carro.center_of_mass = Vector3(0,
+		0.45 if dados["modelo"] == "picape" else 0.35, 0)
+	var lista: Array = jogo.get("carros")
+	if lista != null and not lista.has(carro):
+		lista.append(carro)
+		jogo.set("carros", lista)
+	var counts: Dictionary = jogo.get("counts")
+	if counts != null:
+		counts["carros"] = int(counts.get("carros", 0)) + 1
+	return true
+
+
+## Letreiro discreto de creditos ao lado da fileira de carros.
+static func _letreiro_creditos_carros(jogo: Node) -> void:
+	var letreiro := Label3D.new()
+	letreiro.text = "carros: Ddiaz Design (CC BY-NC-SA) • " \
+		+ "KOElkast1007 (Sketchfab)"
+	letreiro.font_size = 48
+	letreiro.pixel_size = 0.004
+	letreiro.modulate = Color(1, 1, 1, 0.85)
+	letreiro.outline_size = 8
+	letreiro.outline_modulate = Color(0, 0, 0, 0.7)
+	letreiro.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	letreiro.position = Vector3(-7.0, 2.6, 8.6)
+	letreiro.visibility_range_end = 60.0
+	letreiro.visibility_range_end_margin = 8.0
+	jogo.add_child(letreiro)
+	var streaming: Array = jogo.get("nos_streaming")
+	if streaming != null:
+		streaming.append(letreiro)

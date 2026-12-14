@@ -95,3 +95,28 @@ tunado fazia; registrar o arquivo em
 de carro que já vai no APK, entra no grupo `carros`, em
 `jogo.carros`, em `counts["carros"]` e com as malhas em
 `nos_streaming`. Não reintroduzir a frota antiga.
+
+## 3 carros novos + 1ª pessoa (v0.10.4)
+
+Os 3 carros que o Rodrigo mandou entraram pelo pack, sem APK
+novo, dirigíveis com a física Shift na avenida em frente à
+praça (hatch esportivo x=13, sedan x=-13, picape x=-27; o
+SHIFT TESTE continua ao sul da praça — total 4 carros).
+**Nenhuma peça foi removida dos modelos**: logos/letterings,
+interior, bancos, painel, volante e motor/cofre preservados;
+só simplificação de malha, texturas menores e junção de nós.
+Créditos completos em `fonte_extras/CREDITOS_CARROS_NOVOS.txt`:
+hatch e sedan de **Ddiaz Design**, licença **CC BY-NC-SA 4.0**
+(não-comercial e share-alike); picape de **KOElkast1007**,
+licença **Sketchfab Standard** (restrições de redistribuição
+do modelo solto). Script de otimização:
+`fonte_extras/otimizar_carros_novos.mjs`.
+
+Também entrou **câmera em 1ª pessoa no carro**: dirigindo,
+botão **CAMERA** no celular (ou tecla **C/V** no PC) alterna
+entre 3ª pessoa e banco do motorista, vendo
+interior/painel/volante/capô; arrastar olha ao redor e ao
+soltar a visão volta ao centro. Ao sair volta a câmera normal;
+ao entrar de novo lembra a última câmera escolhida.
+Em APK antigo sem Shift (v0.9/Godot 4.3) os carros novos não
+spawnam e nada quebra; a prioridade é o APK v0.10.

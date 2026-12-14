@@ -1,0 +1,44 @@
+CREDITOS DOS 3 CARROS NOVOS (v0.10.4)
+=====================================
+Modelos enviados pelo Rodrigo e colocados no jogo pelo pack
+extras_cidade (GitHub Carioca_do_zero), dirigiveis com a fisica
+Shift. NENHUMA peca foi removida dos modelos: logos/letterings,
+interior, bancos, painel, volante e motor/cofre foram
+preservados. Otimizacao apenas tecnica: simplificacao de malha
+(cada parte continua presente), texturas redimensionadas,
+juncao de nos por material e rodas separadas com pivo no eixo.
+Script: fonte_extras/otimizar_carros_novos.mjs
+
+1) Hatch esportivo - "2014 Volkswagen Golf GTI Mk7"
+   Autor: Ddiaz Design (https://sketchfab.com/ddiaz-design)
+   Fonte: https://sketchfab.com/3d-models/2014-volkswagen-golf-gti-mk7-93f2b79c56c14b269fbe914205c4712e
+   Licenca: CC BY-NC-SA 4.0
+   http://creativecommons.org/licenses/by-nc-sa/4.0/
+   ATENCAO: CC BY-NC-SA e NAO-COMERCIAL e share-alike: o jogo
+   nao pode ser vendido/monetizado com este modelo, e versoes
+   adaptadas devem ser compartilhadas na mesma licenca, com
+   credito ao autor.
+   Original: 8.051.984 bytes, 100.935 triangulos.
+   No jogo: 1.078.188 bytes, 17.394 triangulos.
+
+2) Sedan - "2020 Volkswagen Polo / Jetta VA3"
+   Autor: Ddiaz Design (https://sketchfab.com/ddiaz-design)
+   Fonte: https://sketchfab.com/3d-models/2020-volkswagen-polo-jetta-va3-4a6d7f33d25a44cab1574e74b9aed6ad
+   Licenca: CC BY-NC-SA 4.0 (nao-comercial, share-alike, idem)
+   http://creativecommons.org/licenses/by-nc-sa/4.0/
+   Original: 36.031.376 bytes, 479.898 triangulos.
+   No jogo: 2.059.484 bytes, 42.997 triangulos.
+
+3) Picape - "Fiat Toro"
+   Autor: KOElkast1007 (https://sketchfab.com/koelkastasbers)
+   Fonte: https://sketchfab.com/3d-models/fiat-toro-c143b9a3fa794613968ceb7f3d413b8d
+   Licenca: Sketchfab Standard (https://sketchfab.com/licenses)
+   ATENCAO: a licenca Standard do Sketchfab permite uso no
+   projeto, mas tem restricoes de redistribuicao do modelo
+   solto/standalone; nao redistribuir o GLB separado do jogo.
+   Original: 15.086.148 bytes, 418.530 triangulos.
+   No jogo: 912.224 bytes, 27.723 triangulos.
+
+Logos e letterings de marca visiveis foram mantidos a pedido
+do Rodrigo ("nao tira nada dos carros"); marcas pertencem aos
+seus donos e o uso aqui e apenas no projeto pessoal dele.

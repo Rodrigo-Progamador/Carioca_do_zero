@@ -3,10 +3,31 @@
     {
       "arquivo": "extras_cidade.pck.b64",
       "nome": "extras_cidade",
-      "sha256": "cc104c6355142500f890ef81d1e564d7c726f6b4facda4aff930094a0f095014",
-      "tamanho": 14112,
+      "sha256": "94d9d4e0d90923489b776a1ab2f2bcf1e63a84a42ba6b5c76d15398a39732221",
+      "tamanho": 31264,
       "url": "https://raw.githubusercontent.com/Rodrigo-Progamador/Carioca_do_zero/main/packs/extras_cidade.pck.b64"
+    },
+    {
+      "arquivo": "carro_hatch_esportivo.pck.b64",
+      "nome": "carro_hatch_esportivo",
+      "sha256": "77e569546479a9b390b47c6916bb58ceec4830097ccbdfbac0ab4da3d19e0906",
+      "tamanho": 1078400,
+      "url": "https://raw.githubusercontent.com/Rodrigo-Progamador/Carioca_do_zero/main/packs/carro_hatch_esportivo.pck.b64"
+    },
+    {
+      "arquivo": "carro_sedan.pck.b64",
+      "nome": "carro_sedan",
+      "sha256": "278d4ed3d0a5413ada479d2cfc0c7730736d395a67d8005b168b04d3df8cb841",
+      "tamanho": 2059680,
+      "url": "https://raw.githubusercontent.com/Rodrigo-Progamador/Carioca_do_zero/main/packs/carro_sedan.pck.b64"
+    },
+    {
+      "arquivo": "carro_picape.pck.b64",
+      "nome": "carro_picape",
+      "sha256": "1e05ac84fd157e2ab6b053d9693ad3d8f0f853ecb609989e79ca997520c29720",
+      "tamanho": 912416,
+      "url": "https://raw.githubusercontent.com/Rodrigo-Progamador/Carioca_do_zero/main/packs/carro_picape.pck.b64"
     }
   ],
-  "versao": "0.10.3"
+  "versao": "0.10.4"
 }
