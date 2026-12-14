@@ -8,28 +8,35 @@ using UnityEngine;
 using UnityEngine.Networking;
 using GLTFast;
 
-// v0.7: atualizador de conteúdo pelo REPOSITÓRIO (igual ao Godot):
-// o jogo confere unity-conteudo/manifest.json no GitHub Carioca_do_zero,
-// baixa só GLBs novos/alterados (sha256), guarda em cache no celular e
-// coloca na cidade via glTFast em runtime — sem APK novo. Sem internet,
-// joga com o cache (ou sem o conteúdo extra). APK novo só p/ sistema.
+// v0.8: o jogo SEMPRE confere o repositorio GitHub ao abrir
+// (unity-conteudo/manifest.json em Carioca_do_zero), compara o sha256 de
+// cada item com o cache local e baixa SO o que mudou (.glb ou .glb.b64).
+// Atualizacoes futuras de mapa/props/carros/NPCs entram so pelo repo,
+// sem APK novo. Sem internet: joga com o cache, JOGAR nunca trava.
 //
 // Formato do manifest.json:
-// { "versao": "2", "itens": [ { "nome": "orelhao2",
-//   "arquivo": "orelhao.glb", "sha256": "<hex>",
-//   "pos": [-8.6, 0.14, -60], "rotY": 90, "altura": 2.3 } ] }
+// { "versao": "2", "itens": [ {
+//     "nome": "kombi-praia", "tipo": "carro", "arquivo": "kombi.glb.b64",
+//     "sha256": "<hex>", "pos": [96, 0, 40], "rotY": 0,
+//     "altura": 0, "escala": 1, "cor": "#FF8800",
+//     "rotaMin": 0, "rotaMax": 0, "velocidade": 1.4, "moverEmX": false } ] }
+// tipo: prop | carro | predio | npc (npc anda entre rotaMin/rotaMax)
+// altura>0 normaliza pra essa altura; altura=0 usa escala direta.
 public class Atualizador : MonoBehaviour
 {
     public const string BaseUrl =
         "https://raw.githubusercontent.com/Rodrigo-Progamador/Carioca_do_zero/main/unity-conteudo/";
     public string status = "Conteúdo: conferindo repositório...";
-    public float progresso = -1f; // 0..1 baixando, -1 parado
+    public string versaoConteudo = "";
+    public float progresso = -1f;
 
     [Serializable] public class Item
     {
-        public string nome, arquivo, sha256;
+        public string nome, tipo, arquivo, sha256, cor;
         public float[] pos;
-        public float rotY, altura;
+        public float rotY, altura, escala;
+        public float rotaMin, rotaMax, velocidade;
+        public bool moverEmX;
     }
     [Serializable] public class Manifesto
     {
@@ -43,14 +50,17 @@ public class Atualizador : MonoBehaviour
     void Start()
     {
         Directory.CreateDirectory(PastaCache);
-        // 1) aplica o cache já (offline joga com o que tem)
         string cacheManifesto = Path.Combine(PastaCache, "manifest.json");
         if (File.Exists(cacheManifesto))
         {
             var m = LerManifesto(File.ReadAllText(cacheManifesto));
-            if (m != null) Aplicar(m, somenteCache: true);
+            if (m != null)
+            {
+                versaoConteudo = m.versao;
+                Aplicar(m);
+                status = "Conteúdo v" + m.versao + " (cache) · conferindo atualização...";
+            }
         }
-        // 2) confere o repositório em segundo plano
         StartCoroutine(Conferir());
     }
 
@@ -74,7 +84,10 @@ public class Atualizador : MonoBehaviour
     IEnumerator Conferir()
     {
         string json = null;
-        using (var req = UnityWebRequest.Get(BaseUrl + "manifest.json"))
+        // cache-busting: sempre le a versao mais nova do repo ao abrir
+        string url = BaseUrl + "manifest.json?t=" +
+                     DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        using (var req = UnityWebRequest.Get(url))
         {
             req.timeout = 20;
             yield return req.SendWebRequest();
@@ -84,8 +97,9 @@ public class Atualizador : MonoBehaviour
         if (json == null)
         {
             status = colocados.Count > 0
-                ? "Conteúdo: offline, usando cache (" + colocados.Count + " itens)"
-                : "Conteúdo: offline, sem itens extras";
+                ? "Sem internet · conteúdo v" + versaoConteudo + " do cache (" +
+                  colocados.Count + " itens)"
+                : "Sem internet · jogando com o mapa do APK";
             yield break;
         }
         var m = LerManifesto(json);
@@ -94,28 +108,25 @@ public class Atualizador : MonoBehaviour
             status = "Conteúdo: manifesto inválido no repositório";
             yield break;
         }
-        int baixados = 0;
+        int baixados = 0, totalBaixar = 0;
+        foreach (var item in m.itens)
+            if (PrecisaBaixar(item)) totalBaixar++;
         for (int i = 0; i < m.itens.Length; i++)
         {
             var item = m.itens[i];
-            string caminho = Path.Combine(PastaCache, item.nome + ".glb");
-            bool precisa = !File.Exists(caminho);
-            if (!precisa && !string.IsNullOrEmpty(item.sha256))
-                precisa = Sha256Hex(File.ReadAllBytes(caminho)) != item.sha256.ToLowerInvariant();
-            if (!precisa) continue;
-            progresso = i / (float)Mathf.Max(1, m.itens.Length);
-            status = "Baixando conteúdo " + (i + 1) + "/" + m.itens.Length +
-                     " (" + item.nome + ")...";
+            if (!PrecisaBaixar(item)) continue;
+            progresso = totalBaixar > 0 ? baixados / (float)totalBaixar : -1f;
+            status = "Atualizando conteúdo v" + m.versao + ": baixando " +
+                     item.nome + " (" + (baixados + 1) + "/" + totalBaixar + ")...";
             byte[] dados = null;
             using (var req = UnityWebRequest.Get(BaseUrl + item.arquivo))
             {
-                req.timeout = 60;
+                req.timeout = 90;
                 yield return req.SendWebRequest();
                 if (req.result == UnityWebRequest.Result.Success)
                     dados = req.downloadHandler.data;
             }
             if (dados == null || dados.Length == 0) continue;
-            // .b64: GLB em base64 texto (upload pelo conector é UTF-8)
             if (item.arquivo.EndsWith(".b64"))
             {
                 try { dados = Convert.FromBase64String(
@@ -124,23 +135,37 @@ public class Atualizador : MonoBehaviour
             }
             if (!string.IsNullOrEmpty(item.sha256) &&
                 Sha256Hex(dados) != item.sha256.ToLowerInvariant())
-                continue; // arquivo corrompido/adulterado: ignora
-            File.WriteAllBytes(caminho, dados);
+                continue;
+            File.WriteAllBytes(CaminhoItem(item), dados);
             baixados++;
         }
         progresso = -1f;
         File.WriteAllText(Path.Combine(PastaCache, "manifest.json"), json);
-        Aplicar(m, somenteCache: true);
-        status = "Conteúdo v" + m.versao + " ativo (" + colocados.Count +
-                 " itens" + (baixados > 0 ? ", " + baixados + " baixado(s) agora" : "") + ")";
+        versaoConteudo = m.versao;
+        Aplicar(m);
+        status = baixados > 0
+            ? "Conteúdo v" + m.versao + " atualizado ✓ (" + baixados +
+              " item(ns) novo(s), " + colocados.Count + " no mapa)"
+            : "Conteúdo v" + m.versao + " atualizado ✓ (" +
+              colocados.Count + " itens no mapa)";
     }
 
-    async void Aplicar(Manifesto m, bool somenteCache)
+    string CaminhoItem(Item item) => Path.Combine(PastaCache, item.nome + ".glb");
+
+    bool PrecisaBaixar(Item item)
+    {
+        string caminho = CaminhoItem(item);
+        if (!File.Exists(caminho)) return true;
+        if (string.IsNullOrEmpty(item.sha256)) return false;
+        return Sha256Hex(File.ReadAllBytes(caminho)) != item.sha256.ToLowerInvariant();
+    }
+
+    async void Aplicar(Manifesto m)
     {
         if (m.itens == null) return;
         foreach (var item in m.itens)
         {
-            string caminho = Path.Combine(PastaCache, item.nome + ".glb");
+            string caminho = CaminhoItem(item);
             if (!File.Exists(caminho)) continue;
             if (colocados.TryGetValue(item.nome, out var antigo) && antigo != null)
                 Destroy(antigo);
@@ -148,8 +173,7 @@ public class Atualizador : MonoBehaviour
             {
                 var gltf = new GltfImport();
                 byte[] dados = File.ReadAllBytes(caminho);
-                bool ok = await gltf.LoadGltfBinary(dados,
-                    new Uri("file://" + caminho));
+                bool ok = await gltf.LoadGltfBinary(dados, new Uri("file://" + caminho));
                 if (!ok) continue;
                 var holder = new GameObject("Conteudo_" + item.nome);
                 holder.transform.position = item.pos != null && item.pos.Length == 3
@@ -157,7 +181,19 @@ public class Atualizador : MonoBehaviour
                 holder.transform.rotation = Quaternion.Euler(0, item.rotY, 0);
                 ok = await gltf.InstantiateMainSceneAsync(holder.transform);
                 if (!ok) { Destroy(holder); continue; }
-                Normalizar(holder, item.altura);
+                Normalizar(holder, item);
+                if (!string.IsNullOrEmpty(item.cor) &&
+                    ColorUtility.TryParseHtmlString(item.cor, out var cor))
+                    Tingir(holder, cor);
+                if (item.tipo == "npc")
+                {
+                    holder.name = "PersonagemCria";
+                    var ped = holder.AddComponent<Pedestre>();
+                    ped.moverEmX = item.moverEmX;
+                    ped.velocidade = item.velocidade > 0f ? item.velocidade : 1.4f;
+                    if (item.moverEmX) { ped.min = item.rotaMin; ped.max = item.rotaMax; }
+                    else { ped.zMin = item.rotaMin; ped.zMax = item.rotaMax; }
+                }
                 colocados[item.nome] = holder;
             }
             catch (Exception e)
@@ -167,27 +203,57 @@ public class Atualizador : MonoBehaviour
         }
     }
 
-    // escala pra altura alvo e base no chão (mesma ideia do ModelosCena)
-    static void Normalizar(GameObject holder, float alturaAlvo)
+    static void Tingir(GameObject holder, Color cor)
+    {
+        foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
+        {
+            var mats = r.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null) continue;
+                var m = new Material(mats[i]);
+                Color c = Color.Lerp(Color.white, cor, 0.62f);
+                c.a = m.color.a;
+                m.color = c;
+                mats[i] = m;
+            }
+            r.sharedMaterials = mats;
+        }
+    }
+
+    // altura alvo (com teto de seguranca) ou escala direta; base no chao.
+    // Item do repositorio NUNCA vira gigante (bug do orelhao v0.7).
+    static void Normalizar(GameObject holder, Item item)
     {
         var rends = holder.GetComponentsInChildren<Renderer>(true);
         if (rends.Length == 0) return;
+        Vector3 posOriginal = holder.transform.position;
         Bounds b = rends[0].bounds;
         foreach (var r in rends) b.Encapsulate(r.bounds);
-        if (alturaAlvo > 0f && b.size.y > 0.01f)
+        if (item.altura > 0f && b.size.y > 0.01f)
         {
-            float esc = alturaAlvo / b.size.y;
+            float alvo = Mathf.Clamp(item.altura, 0.3f, 40f);
+            float esc = Mathf.Clamp(alvo / b.size.y, 0.001f, 50f);
             holder.transform.localScale = Vector3.one * esc;
-            b = rends[0].bounds;
-            foreach (var r in rends) b.Encapsulate(r.bounds);
         }
-        var p = holder.transform.position;
-        holder.transform.position = new Vector3(
-            p.x - (b.center.x - p.x), p.y - (b.min.y - p.y), p.z - (b.center.z - p.z));
-        var col = holder.AddComponent<BoxCollider>();
+        else if (item.escala > 0f)
+        {
+            holder.transform.localScale =
+                Vector3.one * Mathf.Clamp(item.escala, 0.001f, 50f);
+        }
         b = rends[0].bounds;
         foreach (var r in rends) b.Encapsulate(r.bounds);
-        col.center = holder.transform.InverseTransformPoint(b.center);
-        col.size = b.size;
+        holder.transform.position += new Vector3(
+            posOriginal.x - b.center.x,
+            posOriginal.y - b.min.y,
+            posOriginal.z - b.center.z);
+        if (item.tipo != "npc")
+        {
+            b = rends[0].bounds;
+            foreach (var r in rends) b.Encapsulate(r.bounds);
+            var col = holder.AddComponent<BoxCollider>();
+            col.center = holder.transform.InverseTransformPoint(b.center);
+            col.size = b.size;
+        }
     }
 }
