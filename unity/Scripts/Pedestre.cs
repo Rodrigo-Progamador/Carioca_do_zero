@@ -12,10 +12,16 @@ public class Pedestre : MonoBehaviour
     void Start()
     {
         var anim = GetComponentInChildren<Animation>();
-        if (anim != null && anim.GetClip("walk") != null)
+        if (anim != null)
         {
-            anim["walk"].wrapMode = WrapMode.Loop;
-            anim.Play("walk");
+            string clip = anim.GetClip("walk") != null ? "walk" : null;
+            if (clip == null)
+                foreach (AnimationState st in anim) { clip = st.name; break; }
+            if (clip != null)
+            {
+                anim[clip].wrapMode = WrapMode.Loop;
+                anim.Play(clip);
+            }
         }
     }
 

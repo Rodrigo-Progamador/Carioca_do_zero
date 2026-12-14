@@ -53,13 +53,14 @@ public static class Build
             Debug.LogWarning("PERSONAGEM_NO_BUILD: prefab null, build sem personagem");
         }
 
+        ModelosCena.Montar();
         Directory.CreateDirectory("Assets/Scenes");
         EditorSceneManager.SaveScene(cena, "Assets/Scenes/Main.unity");
 
         PlayerSettings.productName = "Cidade Unity Teste";
         PlayerSettings.companyName = "Rodrigo";
-        PlayerSettings.bundleVersion = "0.5";
-        PlayerSettings.Android.bundleVersionCode = 5;
+        PlayerSettings.bundleVersion = "0.6";
+        PlayerSettings.Android.bundleVersionCode = 6;
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.rodrigo.cidadeunity");
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.allowedAutorotateToPortrait = false;

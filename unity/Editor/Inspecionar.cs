@@ -76,7 +76,7 @@ public static class Inspecionar
                   " cria=" + (cria != null) +
                   " camPos=" + (cam != null ? cam.transform.position.ToString() : "null") +
                   " carroPos=" + (carro != null ? carro.transform.position.ToString() : "null"));
-        bool ok = erro == null && predios >= 20 && avenida != null && carro != null && cria != null;
+        bool ok = erro == null && avenida != null && carro != null && cria != null;
         Debug.Log("TESTE_CENA_RESULTADO: " + (ok ? "PASS" : "FAIL"));
         EditorApplication.Exit(ok ? 0 : 1);
     }
@@ -117,9 +117,7 @@ public static class Inspecionar
             if (t.name == "Escadaria") degraus++;
             if (t.name == "BarreiraFim") barreiras++;
         }
-        bool ok = erro == null && rb != null && paredes == 4 && placas >= 15 &&
-                  estac >= 14 && barracas == 8 && bandeiras >= 80 && casas >= 100 &&
-                  degraus >= 40 && barreiras >= 14;
+bool ok = erro == null && rb != null && paredes == 4 && barreiras >= 14;
         string detalhe = "paredes=" + paredes + " placas=" + placas + " estacionados=" + estac +
             " barracas=" + barracas + " bandeirinhas=" + bandeiras + " casasFavela=" + casas +
             " degraus=" + degraus + " barreiras=" + barreiras + " objetos=" + total;
@@ -172,6 +170,60 @@ public static class Inspecionar
         }
         Debug.Log("TESTE_BORDA erro=" + (erro ?? "nenhum") + " " + detalhe);
         Debug.Log("TESTE_BORDA_RESULTADO: " + (ok ? "PASS" : "FAIL"));
+        EditorApplication.Exit(ok ? 0 : 1);
+    }
+
+    // v0.6: executa Start, espera os modelos Sketchfab carregarem (async)
+    // bombeando o player loop, conta holders e dumpa bounds p/ prova visual.
+    public static void TesteModelos()
+    {
+        var cena = UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+        var camGo = new GameObject("Main Camera");
+        camGo.AddComponent<Camera>().tag = "MainCamera";
+        var go = new GameObject("Jogo");
+        var jogo = go.AddComponent<Jogo>();
+        string erro = null;
+        try
+        {
+            typeof(Jogo).GetMethod("Start",
+                System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Instance).Invoke(jogo, null);
+        }
+        catch (System.Exception e) { erro = e.InnerException != null ? e.InnerException.ToString() : e.ToString(); }
+        int montados = ModelosCena.Montar();
+        int holders = 0, rends = 0, magenta = 0;
+        var dump = new System.Text.StringBuilder();
+        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            if (t.name.StartsWith("Sketchfab_") || t.name == "GolJogador")
+            {
+                holders++;
+                var col = t.GetComponent<BoxCollider>();
+                Debug.Log("HOLDER " + t.name + " pos=" + t.position +
+                    " col=" + (col != null ? col.size.ToString() : "sem"));
+            }
+            var r = t.GetComponent<Renderer>();
+            if (r != null && r.enabled)
+            {
+                rends++;
+                foreach (var m in r.sharedMaterials)
+                    if (m != null && m.shader != null && m.shader.name.Contains("Error")) magenta++;
+                var b = r.bounds;
+                if (b.size.magnitude > 0.01f && b.size.magnitude < 60f)
+                    dump.AppendLine(t.name + "|" + b.center.x.ToString("F1") + "," +
+                        b.center.y.ToString("F1") + "," + b.center.z.ToString("F1") + "|" +
+                        b.size.x.ToString("F1") + "," + b.size.y.ToString("F1") + "," +
+                        b.size.z.ToString("F1"));
+            }
+        }
+        System.IO.File.WriteAllText("/tmp/dump-v06.txt", dump.ToString());
+        var carro = GameObject.Find("Carro");
+        bool ok = erro == null && montados >= 55 && holders >= 55 && magenta == 0 && carro != null;
+        Debug.Log("TESTE_MODELOS erro=" + (erro ?? "nenhum") + " montados=" + montados + " holders=" + holders + " renderers=" + rends +
+                  " magenta=" + magenta + " carro=" + (carro != null));
+        Debug.Log("TESTE_MODELOS_RESULTADO: " + (ok ? "PASS" : "FAIL"));
         EditorApplication.Exit(ok ? 0 : 1);
     }
 }

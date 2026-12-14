@@ -12,7 +12,7 @@ using UnityEngine.Rendering;
 // Texturas: ambientCG Asphalt033 e PavingStones128 (CC0).
 public class Jogo : MonoBehaviour
 {
-    public const string VersaoJogo = "0.5";
+    public const string VersaoJogo = "0.6";
     // limites jogáveis (paredes invisíveis um pouco além do visual)
     public const float LimX = 100f, LimZMin = -152f, LimZMax = 152f;
     static readonly Vector3 Spawn = new Vector3(2.5f, 1.0f, -70f);
@@ -177,6 +177,20 @@ public class Jogo : MonoBehaviour
         var faixa = Mat(new Color(1f, 0.85f, 0.2f));
         for (int i = -14; i <= 14; i++)
             Caixa("Faixa", new Vector3(0, 0.01f, i * 10f), new Vector3(0.25f, 0.02f, 4f), faixa);
+        // linhas de borda da avenida + faixa de pedestres no cruzamento
+        var branca = Mat(Color.white);
+        foreach (int s in new[] { -1, 1 })
+            Caixa("LinhaBorda", new Vector3(s * 6.6f, 0.01f, 0), new Vector3(0.22f, 0.02f, 304f), branca);
+        for (int i = 0; i < 7; i++)
+        {
+            Caixa("FaixaPedestre", new Vector3(-5.4f + i * 1.8f, 0.015f, -31f),
+                new Vector3(1.1f, 0.02f, 3.4f), branca);
+            Caixa("FaixaPedestre", new Vector3(-5.4f + i * 1.8f, 0.015f, -49f),
+                new Vector3(1.1f, 0.02f, 3.4f), branca);
+        }
+        // placas de lombada
+        Placa("LOMBADA", new Vector3(8.2f, 2.6f, -90f), -90f, new Color(0.95f, 0.75f, 0.1f), 3.4f);
+        Placa("LOMBADA", new Vector3(-8.2f, 2.6f, 66f), 90f, new Color(0.95f, 0.75f, 0.1f), 3.4f);
 
         // praia/mar do lado leste (areia + mar que balança + boias no limite)
         Caixa("Areia", new Vector3(81, 0.0f, 0), new Vector3(24, 0.18f, 340),
@@ -204,63 +218,7 @@ public class Jogo : MonoBehaviour
             Destroy(gs.GetComponent<Collider>());
         }
 
-        // prédios/comércios dos dois lados, com placas PT
-        var vidro = Mat(new Color(0.15f, 0.3f, 0.45f), 0.6f, 0.9f);
-        var nomes = new[] { "PADARIA", "MERCADO", "FARMACIA", "BAR DO ZE", "OFICINA",
-            "LANCHONETE", "ACOUGUE", "PAPELARIA", "PIZZARIA", "SALAO", "BORRACHARIA",
-            "LOJA DE ROUPA", "SORVETERIA", "PET SHOP", "ACADEMIA", "HORTIFRUTI" };
-        int idxNome = 0;
-        for (int lado = -1; lado <= 1; lado += 2)
-            for (int i = 0; i < 19; i++)
-            {
-                float z = -144f + i * 16f;
-                if (z > -52f && z < -28f) continue; // cruzamento da transversal
-                float alt = 8f + rnd.Next(0, 22);
-                float larg = 11f + rnd.Next(0, 5);
-                var predio = Caixa("Predio", new Vector3(lado * (12f + larg / 2f), alt / 2f, z),
-                    new Vector3(larg, alt, 13f), Mat(cores[rnd.Next(cores.Length)]));
-                for (int andar = 0; andar < (int)(alt / 3f); andar++)
-                    for (int j = 0; j < 3; j++)
-                    {
-                        var jan = Caixa("Janela", Vector3.zero, Vector3.one, vidro, predio.transform);
-                        jan.transform.localPosition = new Vector3(-lado * 0.51f,
-                            -0.5f + (andar + 1) * 3f / alt, -0.3f + j * 0.3f);
-                        jan.transform.localScale = new Vector3(0.02f, 1.4f / alt, 0.16f);
-                    }
-                var toldo = Caixa("Toldo", Vector3.zero, Vector3.one,
-                    Mat(cores[rnd.Next(cores.Length)]), predio.transform);
-                toldo.transform.localPosition = new Vector3(-lado * 0.56f, -0.5f + 3.2f / alt, 0);
-                toldo.transform.localScale = new Vector3(0.12f, 0.15f / alt, 0.8f);
-                // placa do comércio virada pra avenida
-                Placa(nomes[idxNome % nomes.Length],
-                    new Vector3(lado * 11.8f, 4.3f, z), lado < 0 ? 90f : -90f,
-                    cores[(idxNome + 3) % cores.Length], 7f);
-                idxNome++;
-            }
-
-        // postes e árvores
-        var poste = Mat(new Color(0.25f, 0.25f, 0.28f), 0.5f, 0.4f);
-        var folha = Mat(new Color(0.2f, 0.55f, 0.25f));
-        var tronco = Mat(new Color(0.4f, 0.28f, 0.18f));
-        for (int i = 0; i < 16; i++)
-        {
-            float z = -140f + i * 19f;
-            foreach (int lado in new[] { -1, 1 })
-            {
-                Cilindro("Poste", new Vector3(lado * 7.6f, 3.5f, z),
-                    new Vector3(0.18f, 3.5f, 0.18f), poste);
-                Caixa("BracoPoste", new Vector3(lado * 6.8f, 7f, z),
-                    new Vector3(1.8f, 0.12f, 0.12f), poste);
-                Cilindro("Tronco", new Vector3(lado * 10.5f, 1.2f, z + 6f),
-                    new Vector3(0.35f, 1.2f, 0.35f), tronco);
-                var copa = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                copa.name = "Copa"; copa.transform.position = new Vector3(lado * 10.5f, 3.6f, z + 6f);
-                copa.transform.localScale = new Vector3(2.6f, 2.4f, 2.6f);
-                copa.GetComponent<Renderer>().material = folha;
-                Destroy(copa.GetComponent<Collider>());
-            }
-        }
-
+        // v0.6: prédios/casas/postes agora são modelos Sketchfab (CarregarModelos)
         // praça com feirinha + bandeirinhas (oeste, na rua transversal)
         Caixa("Praca", new Vector3(-36f, 0.05f, -40f), new Vector3(34f, 0.2f, 30f), calcada);
         var chafariz = Cilindro("Chafariz", new Vector3(-36f, 0.5f, -40f),
@@ -290,47 +248,9 @@ public class Jogo : MonoBehaviour
         // morro/favela no fundo (norte) com escadarias
         Caixa("Morro", new Vector3(0, 7f, 188f), new Vector3(200f, 26f, 62f),
             Mat(new Color(0.3f, 0.45f, 0.28f)));
-        for (int i = 0; i < 130; i++)
-        {
-            float x = -70f + rnd.Next(0, 140);
-            float y = 2f + rnd.Next(0, 18);
-            float z = 160f + y * 1.05f + rnd.Next(0, 6);
-            var casa = Caixa("CasaFavela", new Vector3(x, y, z),
-                new Vector3(4f + rnd.Next(0, 3), 3f, 4f), Mat(cores[rnd.Next(cores.Length)]));
-            Destroy(casa.GetComponent<Collider>());
-            Caixa("TelhadoFavela", new Vector3(x, y + 1.7f, z),
-                new Vector3(4.4f, 0.25f, 4.4f), Mat(new Color(0.6f, 0.3f, 0.2f)));
-        }
-        foreach (float ex in new[] { -22f, 24f })
-            for (int s = 0; s < 22; s++)
-            {
-                var degrau = Caixa("Escadaria", new Vector3(ex, 0.4f + s * 0.75f, 150f + s * 0.9f),
-                    new Vector3(3.2f, 0.35f, 1f), calcada);
-                Destroy(degrau.GetComponent<Collider>());
-            }
         Placa("MORRO", new Vector3(0, 6.5f, 148f), 180f, new Color(0.2f, 0.6f, 0.3f), 7f);
 
-        // carros estacionados bonitos (procedural caprichado, placa Mercosul)
-        var coresCarro = new[] {
-            new Color(0.9f,0.9f,0.92f), new Color(0.15f,0.15f,0.18f), new Color(0.75f,0.75f,0.78f),
-            new Color(0.1f,0.35f,0.8f), new Color(0.85f,0.12f,0.12f), new Color(0.95f,0.75f,0.1f),
-            new Color(0.2f,0.6f,0.35f), new Color(0.95f,0.5f,0.1f) };
-        string[] placas = { "RIO2A26", "KXA1B34", "LTP9C87", "RJA3D45", "KWN7E12",
-            "LQR5F66", "RIO8G90", "KPV2H18", "LSM4J73", "RJT6K29", "KXQ1L54",
-            "LTO9M36", "RIO3N81", "KWA7P62" };
-        float[] zsCarro = { -120f, -96f, -84f, -20f, 4f, 28f, 52f, 76f, 104f, 128f,
-            -108f, -8f, 40f, 92f };
-        for (int i = 0; i < zsCarro.Length; i++)
-        {
-            int lado = i < 10 ? 1 : -1;
-            CarroEstacionado(new Vector3(lado * 5.4f, 0f, zsCarro[i]),
-                lado > 0 ? 0f : 180f, coresCarro[i % coresCarro.Length],
-                i % 4, placas[i % placas.Length]);
-        }
-        // dois na praia/praça
-        CarroEstacionado(new Vector3(62f, 0f, -28f), 90f, coresCarro[3], 2, "RIO5Q17");
-        CarroEstacionado(new Vector3(-24f, 0f, -34f), 90f, coresCarro[5], 1, "KXB8R43");
-
+        // v0.6: carros estacionados = Sketchfab (Gol/Kombi/Saveiro/Blindado)
         // barreiras VISÍVEIS nos fins da avenida (o jogador vê onde acaba)
         foreach (float zb in new[] { -149f, 149f })
             for (int i = 0; i < 7; i++)
@@ -350,6 +270,7 @@ public class Jogo : MonoBehaviour
         ParedeInvisivel("ParedeOeste", new Vector3(-LimX, 6f, 0), new Vector3(2f, 14f, 320f));
 
         CriarCarro();
+        AdotarGol();
         ultimoSeguro = Spawn;
 
         cam = Camera.main;
@@ -367,6 +288,7 @@ public class Jogo : MonoBehaviour
         try { StartCoroutine(ChecarApi()); } catch (System.Exception) { }
     }
 
+
     void Bandeirinhas(Vector3 a, Vector3 b, Color[] cores)
     {
         int n = 18;
@@ -379,75 +301,6 @@ public class Jogo : MonoBehaviour
                 Mat(cores[i % cores.Length]));
             f.transform.rotation = Quaternion.Euler(0, i % 2 == 0 ? 8f : -8f, 0);
             Destroy(f.GetComponent<Collider>());
-        }
-    }
-
-    // carro estacionado: tipo 0 hatch 1 sedan 2 SUV 3 picape
-    void CarroEstacionado(Vector3 pos, float rotY, Color cor, int tipo, string placa)
-    {
-        var raiz = new GameObject("CarroEstacionado");
-        raiz.transform.position = pos;
-        raiz.transform.rotation = Quaternion.Euler(0, rotY, 0);
-        var col = raiz.AddComponent<BoxCollider>();
-        col.center = new Vector3(0, 0.6f, 0); col.size = new Vector3(1.85f, 1.3f, 4.4f);
-        var pintura = Mat(cor, 0.7f, 0.85f);
-        var preto = Mat(new Color(0.08f, 0.08f, 0.1f), 0.2f, 0.5f);
-        var vidro = Mat(new Color(0.1f, 0.2f, 0.3f), 0.8f, 0.95f);
-        var cromado = Mat(new Color(0.85f, 0.88f, 0.92f), 0.9f, 0.9f);
-        float altCab = tipo == 2 ? 0.85f : 0.6f;
-        Caixa("CarroceriaEst", new Vector3(0, 0.42f, 0), new Vector3(1.8f, 0.6f, 4.35f), pintura, raiz.transform);
-        if (tipo == 3) // picape: cabine na frente + caçamba atrás
-        {
-            Caixa("CabineEst", new Vector3(0, 0.95f, 0.9f), new Vector3(1.65f, 0.65f, 1.6f), vidro, raiz.transform);
-            Caixa("TetoEst", new Vector3(0, 1.3f, 0.9f), new Vector3(1.6f, 0.08f, 1.5f), pintura, raiz.transform);
-            Caixa("Cacamba", new Vector3(0, 0.78f, -1.25f), new Vector3(1.7f, 0.35f, 1.9f), preto, raiz.transform);
-        }
-        else
-        {
-            float zCab = tipo == 0 ? -0.45f : -0.15f;
-            float compCab = tipo == 0 ? 1.9f : 2.2f;
-            Caixa("CabineEst", new Vector3(0, 0.72f + altCab / 2f, zCab),
-                new Vector3(1.62f, altCab, compCab), vidro, raiz.transform);
-            Caixa("TetoEst", new Vector3(0, 0.76f + altCab, zCab),
-                new Vector3(1.56f, 0.08f, compCab - 0.25f), pintura, raiz.transform);
-        }
-        Caixa("ParachoqueEst", new Vector3(0, 0.22f, 2.2f), new Vector3(1.85f, 0.35f, 0.22f), preto, raiz.transform);
-        Caixa("ParachoqueEst", new Vector3(0, 0.22f, -2.2f), new Vector3(1.85f, 0.35f, 0.22f), preto, raiz.transform);
-        var farol = Mat(new Color(1f, 0.95f, 0.75f), 0.3f, 0.9f);
-        var lanterna = Mat(new Color(0.9f, 0.1f, 0.1f), 0.3f, 0.9f);
-        foreach (int s in new[] { -1, 1 })
-        {
-            Caixa("FarolEst", new Vector3(s * 0.62f, 0.52f, 2.18f), new Vector3(0.45f, 0.18f, 0.06f), farol, raiz.transform);
-            Caixa("LanternaEst", new Vector3(s * 0.62f, 0.55f, -2.18f), new Vector3(0.45f, 0.16f, 0.06f), lanterna, raiz.transform);
-            Caixa("RetrovisorEst", new Vector3(s * 0.97f, 1.02f, 0.6f), new Vector3(0.2f, 0.13f, 0.08f), pintura, raiz.transform);
-        }
-        // placa Mercosul atrás (branca, faixa azul em cima, texto)
-        Caixa("PlacaCarro", new Vector3(0, 0.42f, -2.32f), new Vector3(0.85f, 0.28f, 0.03f),
-            Mat(Color.white, 0.1f, 0.6f), raiz.transform);
-        Caixa("PlacaFaixaAzul", new Vector3(0, 0.53f, -2.34f), new Vector3(0.85f, 0.07f, 0.03f),
-            Mat(new Color(0.05f, 0.25f, 0.7f)), raiz.transform);
-        if (fonte != null)
-        {
-            var tg = new GameObject("PlacaTextoCarro");
-            tg.transform.SetParent(raiz.transform, false);
-            tg.transform.localPosition = new Vector3(0, 0.38f, -2.35f);
-            tg.transform.localRotation = Quaternion.Euler(0, 180f, 0);
-            var tm = tg.AddComponent<TextMesh>();
-            tm.text = placa; tm.font = fonte; tm.fontSize = 48;
-            tm.characterSize = 0.045f; tm.anchor = TextAnchor.MiddleCenter;
-            tm.color = Color.black;
-            var mr = tg.GetComponent<MeshRenderer>();
-            if (fonte.material != null) mr.material = fonte.material;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-        }
-        var borracha = Mat(new Color(0.05f, 0.05f, 0.06f), 0f, 0.15f);
-        foreach (var p in new[] { new Vector3(-0.82f, 0.36f, 1.45f), new Vector3(0.82f, 0.36f, 1.45f),
-                                  new Vector3(-0.82f, 0.36f, -1.45f), new Vector3(0.82f, 0.36f, -1.45f) })
-        {
-            var pneu = Cilindro("RodaEst", p, new Vector3(0.72f, 0.16f, 0.72f), borracha, raiz.transform);
-            pneu.transform.localRotation = Quaternion.Euler(0, 0, 90f);
-            var aro = Cilindro("AroEst", p, new Vector3(0.44f, 0.17f, 0.44f), cromado, raiz.transform);
-            aro.transform.localRotation = Quaternion.Euler(0, 0, 90f);
         }
     }
 
@@ -547,42 +400,14 @@ public class Jogo : MonoBehaviour
         raiz.transform.position = Spawn;
         carro = raiz.transform;
         rb = raiz.AddComponent<Rigidbody>();
-        rb.mass = 1200f; rb.centerOfMass = new Vector3(0, -0.3f, 0);
+        rb.mass = 1100f; rb.centerOfMass = new Vector3(0, -0.45f, 0); rb.angularDamping = 0.6f;
         var colCarro = raiz.AddComponent<BoxCollider>();
         colCarro.center = new Vector3(0, 0.45f, 0);
         colCarro.size = new Vector3(1.8f, 0.9f, 4.3f);
         rb.interpolation = RigidbodyInterpolation.Interpolate;
         rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 
-        var pintura = Mat(new Color(0.85f, 0.12f, 0.12f), 0.7f, 0.85f);
-        var preto = Mat(new Color(0.08f, 0.08f, 0.1f), 0.2f, 0.5f);
-        var vidro = Mat(new Color(0.1f, 0.2f, 0.3f), 0.8f, 0.95f);
-        var cromado = Mat(new Color(0.85f, 0.88f, 0.92f), 0.9f, 0.9f);
-        Caixa("Carroceria", new Vector3(0, 0.35f, 0), new Vector3(1.8f, 0.55f, 4.3f), pintura, carro);
-        Caixa("Capo", new Vector3(0, 0.55f, 1.55f), new Vector3(1.7f, 0.25f, 1.1f), pintura, carro);
-        Caixa("Cabine", new Vector3(0, 0.95f, -0.25f), new Vector3(1.6f, 0.6f, 2.0f), vidro, carro);
-        Caixa("Teto", new Vector3(0, 1.28f, -0.3f), new Vector3(1.55f, 0.08f, 1.7f), pintura, carro);
-        Caixa("ParachoqueF", new Vector3(0, 0.15f, 2.2f), new Vector3(1.85f, 0.35f, 0.25f), preto, carro);
-        Caixa("ParachoqueT", new Vector3(0, 0.15f, -2.2f), new Vector3(1.85f, 0.35f, 0.25f), preto, carro);
-        Caixa("Grade", new Vector3(0, 0.42f, 2.16f), new Vector3(1.2f, 0.25f, 0.06f), preto, carro);
-        var farol = Mat(new Color(1f, 0.95f, 0.75f), 0.3f, 0.9f);
-        var lanterna = Mat(new Color(0.9f, 0.1f, 0.1f), 0.3f, 0.9f);
-        foreach (int s in new[] { -1, 1 })
-        {
-            Caixa("Farol", new Vector3(s * 0.62f, 0.48f, 2.16f), new Vector3(0.45f, 0.18f, 0.06f), farol, carro);
-            Caixa("Lanterna", new Vector3(s * 0.62f, 0.5f, -2.16f), new Vector3(0.45f, 0.16f, 0.06f), lanterna, carro);
-            Caixa("Retrovisor", new Vector3(s * 0.95f, 1.0f, 0.55f), new Vector3(0.22f, 0.14f, 0.08f), pintura, carro);
-        }
-        Caixa("Painel", new Vector3(0, 0.82f, 0.62f), new Vector3(1.55f, 0.28f, 0.35f), preto, carro);
-        var volante = Cilindro("Volante", new Vector3(-0.4f, 0.92f, 0.38f),
-            new Vector3(0.42f, 0.03f, 0.42f), preto, carro);
-        volante.transform.localRotation = Quaternion.Euler(70f, 0, 0);
-        foreach (int s in new[] { -1, 1 })
-            Caixa("Banco", new Vector3(s * 0.4f, 0.55f, -0.35f), new Vector3(0.6f, 0.7f, 0.6f),
-                Mat(new Color(0.15f, 0.15f, 0.2f)), carro);
-        Caixa("PlacaCarroJogador", new Vector3(0, 0.3f, -2.34f), new Vector3(0.85f, 0.28f, 0.03f),
-            Mat(Color.white, 0.1f, 0.6f), carro);
-
+        // visual do carro = Gol Quadrado Sketchfab (CarregarModelos)
         var pos = new[] {
             new Vector3(-0.82f, 0.05f, 1.45f), new Vector3(0.82f, 0.05f, 1.45f),
             new Vector3(-0.82f, 0.05f, -1.45f), new Vector3(0.82f, 0.05f, -1.45f) };
@@ -606,9 +431,21 @@ public class Jogo : MonoBehaviour
                 borracha, visual.transform);
             pneu.transform.localRotation = Quaternion.Euler(0, 0, 90f);
             var aro = Cilindro("Aro", Vector3.zero, new Vector3(0.44f, 0.17f, 0.44f),
-                cromado, visual.transform);
+                borracha, visual.transform);
             aro.transform.localRotation = Quaternion.Euler(0, 0, 90f);
+            visual.SetActive(false);
             rodasVisuais[i] = visual.transform;
+        }
+    }
+
+    void AdotarGol()
+    {
+        var gol = GameObject.Find("GolJogador");
+        if (gol != null)
+        {
+            gol.transform.SetParent(carro, true);
+            gol.transform.localPosition = new Vector3(0f, -0.55f, 0f);
+            gol.transform.localRotation = Quaternion.identity;
         }
     }
 
@@ -691,7 +528,15 @@ public class Jogo : MonoBehaviour
         {
             rodas[i].motorTorque = (i >= 2) ? motor : motor * 0.4f;
             rodas[i].brakeTorque = mao ? (i >= 2 ? 6000f : 800f) : freioTorque;
+            // drift leve: freio de mão solta a traseira
+            var lat = rodas[i].sidewaysFriction;
+            lat.stiffness = (mao && i >= 2) ? 0.7f : 1.8f;
+            rodas[i].sidewaysFriction = lat;
         }
+        // downforce + anti-capote (física caprichada, sem custo)
+        float v = rb.linearVelocity.magnitude;
+        rb.AddForce(-carro.up * v * v * 2.2f);
+        rb.AddTorque(Vector3.Cross(carro.up, Vector3.up) * 9000f);
     }
 
     void Update()
@@ -806,7 +651,7 @@ public class Jogo : MonoBehaviour
             var sub = new GUIStyle(status);
             sub.normal.textColor = new Color(1f, 0.9f, 0.5f);
             GUI.Label(new Rect(0, h * 0.2f, w, h * 0.07f),
-                "Avenida · Feirinha · Morro · Praia — v" + VersaoJogo, sub);
+                "Sketchfab BR · Gol GT · Favela · Praia — v" + VersaoJogo + "", sub);
             GUI.Label(new Rect(0, h * 0.28f, w, h * 0.08f), statusApi, status);
             if (GUI.Button(new Rect(w * 0.35f, h * 0.58f, w * 0.3f, h * 0.17f), "JOGAR", botao))
             {
