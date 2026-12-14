@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: carioca-rp-bot
+    runtime: python
+    plan: free
+    rootDir: discord-bot
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    envVars:
+      - key: DISCORD_TOKEN
+        sync: false
