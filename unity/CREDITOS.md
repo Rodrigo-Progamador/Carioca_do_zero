@@ -1,17 +1,24 @@
-Créditos — Cidade RJ (Unity) v0.5
-- Texturas CC0 (uso livre, inclusive comercial): Asphalt033 e PavingStones128 — ambientCG (https://ambientcg.com), licença CC0 1.0.
-- Personagem cria RJ (NPCs): base "Man in T-Shirt and Jeans" (Grab3D, CC0 1.0), decimado e com acessórios originais.
-- Importação de GLB: glTFast 6.22.0 (com.unity.cloud.gltfast, Unity/atteneder), licença Apache-2.0. É a versão estável mais recente no registry da Unity (conferido em 2026-12-14; 7.0.0-exp.1 é pré-release e não foi usada).
-- Cidade, carros estacionados, feirinha, morro, praia e placas: procedurais/originais, feitos em código (sem assets de terceiros). Placas Mercosul fictícias.
-- Carros Sketchfab do jogo antigo (Golf GTI/Polo CC-BY-NC-SA, Toro Sketchfab Standard) NÃO entraram nesta build: arquivos não estavam acessíveis sem restaurar a lixeira; ficam só para teste privado quando o Rodrigo reenviar.
+# Créditos — Cidade RJ (Unity) v0.8 MEGA MAPA
 
-## Sketchfab (v0.6) — todos CC BY 4.0, autores creditados
-- Gol Quadrado — coptrum · Volkswagen Gol GT 1984 — Lufims · VW Kombi 1969 LowPoly — Scuderia Morello
-- Saveiro surf (Crb2) — Randomuser · Blindado PMERJ 7 — zeromeiacaraio · Policial Militar — RACS. R.Dark0
-- Favela brasileira — iagoDev · Favela brasileira 2 — iagoArt3D · Casa Brasileira — SnowziN2
-- Casa Comum Brasileira — M4theus · SOBRADO — engcarlosalberto · Orelhao — herdyanasofia
-- Bus Stop/Ponto de ônibus EMTU SP — eeuwill · Poste — Vitor Augusto · Brazilian Streetlight — cacatua
-- Caixa dágua — Acpcp · character girl animated walk — Unity (shehab house)
-- Character Walk — SentientCoffee · Animated Game-character — 3dbrunno
-Texturas reduzidas p/ 512px e GLB reempacotado p/ celular; nenhum modelo alterado visualmente.
-- Speed Bump [FREE][LOW] — Alexander Komendant (SashaRX), CC BY 4.0 (lombadas)
+## Modelos Sketchfab — todos CC Attribution (CC BY), autores creditados
+- Casa Brasileira — SnowziN2 · Casa Comum Brasileira — M4theus · SOBRADO — engcarlosalberto
+- Favela brasileira / Favela brasileira 2 — iagoDev · Brazil House Low Poly — BOHNEN
+- Brazilian Bakery (padaria) — zeromeiacaraio · Blindado PMERJ 7 — zeromeiacaraio (não usado na v0.8)
+- Low Poly Apartment Building — gluttonia
+- Volkswagen Gol GT 1984 — Lufims · Gol Quadrado — coptrum · VW Kombi 1969 LowPoly — scudmorello
+- Fiat Uno 2001 — B.M.A · Chevette Brazilian Car Low Poly — MagmaStudios · low poly celta — kallaty459
+- VTR Força Tática (viatura) — duzzinvfx
+- Orelhao — herdyanasofia (conteúdo do repositório) · Ponto de ônibus EMTU SP — eeuwill
+- Policial Militar — racs · Low Poly Church — Yanez-Designs · Low Poly Gas Station — B_JACK_
+- Low Poly School Building — rikki23 · Classic Park Bench — berkgedik · Trash Can Low Poly — katykate
+- character girl animated walk — shahabahmed · animated_character — vannaheim
+- Low poly character rigged — SebastianL (baixado, não usado na v0.8)
+Texturas reduzidas p/ 512px, modelos pesados decimados e GLB reempacotado p/ celular.
+Nenhum modelo NonCommercial foi usado.
+
+## Procedural / original (sem terceiros)
+- Cidade, ruas, praça/feirinha, morro/favela, praia, quadra, delegacia,
+  postes com fios, orelhões, semáforos, lombadas, placas PT e HUD: código.
+- Texturas de asfalto/calçada/grama/areia/concreto/tijolo: geradas por
+  script próprio (ferramentas/gerar_texturas.py).
+- Importação de GLB: glTFast 6.22.0 (Unity/atteneder), Apache-2.0.
