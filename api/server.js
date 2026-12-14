@@ -6,6 +6,7 @@
 //   GET  /manifest -> repassa o manifest.json do repositorio (cache curto)
 //   GET  /versao   -> versao atual do manifesto, se houver
 //   GET  /status   -> versao do manifesto + hora do servidor + uptime
+//   GET  /painel   -> painel web (HTML estatico de painel.html, mesma pasta)
 //   GET  /salas    -> lista salas (esqueleto em memoria, ver abaixo)
 //   POST /salas    -> cria sala (esqueleto em memoria, ver abaixo)
 //
@@ -17,6 +18,8 @@
 const http = require('http');
 const https = require('https');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
 const PORT = process.env.PORT || 3000;
 const MANIFEST_URL =
@@ -31,6 +34,16 @@ const MAX_BODY_BYTES = 4096;
 
 let cache = { body: null, at: 0 };
 const salas = new Map(); // id -> sala
+
+// Painel web: HTML estatico ao lado deste arquivo (api/painel.html).
+// Lido uma vez na subida; se faltar, /painel responde 503 e o resto da
+// API continua funcionando normalmente.
+let painelHtml = null;
+try {
+  painelHtml = fs.readFileSync(path.join(__dirname, 'painel.html'), 'utf8');
+} catch (err) {
+  console.error('painel.html nao encontrado: ' + err.message);
+}
 
 function corsHeaders() {
   return {
@@ -214,6 +227,7 @@ const ROTAS = {
   '/manifest': ['GET'],
   '/versao': ['GET'],
   '/status': ['GET'],
+  '/painel': ['GET'],
   '/salas': ['GET', 'POST'],
 };
 
@@ -304,6 +318,23 @@ const server = http.createServer(async (req, res) => {
         uptime_segundos: Math.floor((Date.now() - INICIO) / 1000),
         salas_abertas: salas.size,
       });
+    } else if (pathname === '/painel') {
+      if (!painelHtml) {
+        sendJson(res, 503, { erro: 'painel indisponivel' });
+        return;
+      }
+      res.writeHead(
+        200,
+        Object.assign(
+          {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Content-Length': Buffer.byteLength(painelHtml),
+            'Cache-Control': 'public, max-age=60',
+          },
+          corsHeaders()
+        )
+      );
+      res.end(req.method === 'HEAD' ? undefined : painelHtml);
     } else if (pathname === '/salas' && metodo === 'GET') {
       limparSalasExpiradas();
       const lista = Array.from(salas.values())

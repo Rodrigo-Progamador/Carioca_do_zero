@@ -11,6 +11,9 @@ de atualizacoes e esqueleto de salas. CORS liberado (`Access-Control-Allow-Origi
 - `GET /versao` — versao atual do manifesto
 - `GET /status` — versao do manifesto, hora do servidor (ISO), uptime em
   segundos e quantas salas estao abertas
+- `GET /painel` — painel web do jogo (HTML estatico de `painel.html`:
+  status da API, versao atual e links). E a pagina para abrir no navegador:
+  https://carioca-do-zero.onrender.com/painel
 - `GET /salas` — lista as salas abertas
 - `POST /salas` — cria uma sala. Corpo JSON: `{"nome": "Sala do morro",
   "dono": "Rodrigo", "jogadores_max": 8}` (`nome` obrigatorio, 3–40

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carioca do Zero — Painel</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#101418;color:#f2f4f6;margin:0;padding:24px}
+  main{max-width:560px;margin:auto}
+  .card{background:#1a2129;border:1px solid #2b3542;border-radius:16px;padding:20px;margin:16px 0}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#888;vertical-align:middle}
+  .on{background:#2ecc71}.off{background:#e74c3c}
+  .versao{font-size:2.4rem;font-weight:800}
+  a{color:#4db2ff} button{background:#4db2ff;border:0;border-radius:10px;padding:12px 20px;font-weight:700;cursor:pointer}
+  .muted{color:#9aa7b4;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>🏙️ Carioca do Zero — Painel</h1>
+  <div class="card">
+    <div><span id="dot" class="dot"></span> <span id="status">Verificando API…</span></div>
+    <p class="muted">Versão atual do jogo</p>
+    <div class="versao" id="versao">—</div>
+    <p class="muted" id="quando"></p>
+    <button onclick="atualizar()">Atualizar</button>
+  </div>
+  <div class="card">
+    <p><a href="https://github.com/Rodrigo-Progamador/Carioca_do_zero">GitHub — Rodrigo-Progamador/Carioca_do_zero</a></p>
+    <p><a href="https://carioca-do-zero.onrender.com/versao">API /versao</a> ·
+       <a href="https://carioca-do-zero.onrender.com/healthz">/healthz</a> ·
+       <a href="https://carioca-do-zero.onrender.com/manifest">/manifest</a></p>
+  </div>
+</main>
+<script>
+const API = "https://carioca-do-zero.onrender.com";
+async function atualizar(){
+  const dot=document.getElementById("dot"), st=document.getElementById("status"),
+        vs=document.getElementById("versao"), q=document.getElementById("quando");
+  st.textContent="Verificando API…"; dot.className="dot";
+  try{
+    const [h,v] = await Promise.all([
+      fetch(API+"/healthz").then(r=>r.text()),
+      fetch(API+"/versao").then(r=>r.json())
+    ]);
+    // /status é opcional: se não existir (404), fallback silencioso p/ /versao+/healthz
+    fetch(API+"/status").then(r=>r.ok?r.json():null).catch(()=>null);
+    const online = h.trim()==="ok";
+    dot.className="dot "+(online?"on":"off");
+    st.textContent = online ? "API online" : "API respondeu, mas healthz inesperado: "+h;
+    vs.textContent = "v"+(v.versao||"?");
+  }catch(e){
+    dot.className="dot off";
+    st.textContent="API acordando ou offline (Render free hiberna). Toque em Atualizar em ~30s.";
+    vs.textContent="—";
+  }
+  q.textContent="Última verificação: "+new Date().toLocaleString("pt-BR");
+}
+atualizar();
+</script>
+</body>
+</html>
