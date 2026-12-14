@@ -120,3 +120,15 @@ soltar a visão volta ao centro. Ao sair volta a câmera normal;
 ao entrar de novo lembra a última câmera escolhida.
 Em APK antigo sem Shift (v0.9/Godot 4.3) os carros novos não
 spawnam e nada quebra; a prioridade é o APK v0.10.
+
+## Correção rodas + 1ª pessoa (v0.10.5)
+
+Rodrigo testou a v0.10.4 no celular (FPS 30) e achou dois
+bugs: as rodas dos carros novos não giravam/viravam e a 1ª
+pessoa do hatch ficava branca. Causas: o `generate_scene` do
+GLB embrulha o modelo num nó raiz extra, então a busca direta
+por `Roda_FL` falhava e as rodas ficavam presas na carroceria
+(o nó Giro do Shift girava vazio) — agora a busca é recursiva;
+e o material do interior do hatch vinha do Sketchfab com
+emissão branca (1,1,1), estourando a tela — interior não emite
+mais luz. Nenhuma peça removida dos carros.

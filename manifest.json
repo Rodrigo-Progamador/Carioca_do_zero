@@ -3,8 +3,8 @@
     {
       "arquivo": "extras_cidade.pck.b64",
       "nome": "extras_cidade",
-      "sha256": "94d9d4e0d90923489b776a1ab2f2bcf1e63a84a42ba6b5c76d15398a39732221",
-      "tamanho": 31264,
+      "sha256": "078ce8a34b13a779498c537d223c7d051d8b8c74f60aa521d823c7b664f9b769",
+      "tamanho": 31916,
       "url": "https://raw.githubusercontent.com/Rodrigo-Progamador/Carioca_do_zero/main/packs/extras_cidade.pck.b64"
     },
     {
@@ -29,5 +29,5 @@
       "url": "https://raw.githubusercontent.com/Rodrigo-Progamador/Carioca_do_zero/main/packs/carro_picape.pck.b64"
     }
   ],
-  "versao": "0.10.4"
+  "versao": "0.10.5"
 }

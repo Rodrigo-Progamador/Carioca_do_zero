@@ -112,7 +112,7 @@ static func aplicar(jogo: Node) -> int:
 	jogo.add_child(letreiro)
 	(jogo.get("nos_streaming") as Array).append(letreiro)
 	var sub := Label3D.new()
-	sub.text = "atualização v0.10.4 • 3 carros novos + 1ª pessoa"
+	sub.text = "atualização v0.10.5 • rodas girando + 1ª pessoa"
 	sub.font_size = 72
 	sub.pixel_size = 0.0033
 	sub.modulate = Color("#ffe9a8")
@@ -464,12 +464,20 @@ static func _spawn_um_carro_novo(jogo: Node, script_carro: Script,
 		giro.name = "Giro"
 		giro.position = Vector3(0, raio_roda, 0)
 		suporte.add_child(giro)
-		var roda := modelo.get_node_or_null(nomes_rodas[i]) as Node3D
+		# v0.10.5: generate_scene embrulha o GLB (raiz > no do
+		# modelo > Roda_FL...), entao get_node_or_null direto
+		# falhava e as rodas ficavam presas na carroceria sem
+		# girar/virar (Giro girava vazio). Busca recursiva.
+		var roda := modelo.find_child(nomes_rodas[i], true, false) \
+			as Node3D
 		if roda:
-			modelo.remove_child(roda)
+			roda.get_parent().remove_child(roda)
 			giro.add_child(roda)
 			roda.position = Vector3.ZERO
 			roda.rotation = Vector3.ZERO
+		else:
+			push_warning("roda nao achada no modelo: "
+				+ nomes_rodas[i])
 		carro.add_child(raio)
 		raios.append(raio)
 	carro.set("wheels", raios)
@@ -489,12 +497,20 @@ static func _spawn_um_carro_novo(jogo: Node, script_carro: Script,
 			if "interior" in nome_mat or "int_color" in nome_mat \
 					or "interno" in nome_mat or "banco" in nome_mat \
 					or "panel" in nome_mat or "salon" in nome_mat \
-					or "material_25" in nome_mat:
+					or "material_25" in nome_mat \
+					or "leather" in nome_mat or "plastic" in nome_mat \
+					or "plast" in nome_mat or "volante" in nome_mat \
+					or "trunk_fabric" in nome_mat \
+					or "obj01" in nome_mat:
 				var ajustado := mat.duplicate() as StandardMaterial3D
-				ajustado.metallic = minf(ajustado.metallic, 0.08)
-				ajustado.roughness = maxf(ajustado.roughness, 0.75)
+				# v0.10.5: InteriorA do hatch vem com emissao
+				# branca (1,1,1) do Sketchfab e estourava a
+				# tela na 1a pessoa; interior nao emite luz
+				ajustado.emission_enabled = false
+				ajustado.metallic = minf(ajustado.metallic, 0.05)
+				ajustado.roughness = maxf(ajustado.roughness, 0.8)
 				ajustado.albedo_color = ajustado.albedo_color \
-					* Color(0.38, 0.38, 0.42, 1.0)
+					* Color(0.55, 0.55, 0.58, 1.0)
 				mi2.set_surface_override_material(sup, ajustado)
 
 	# streaming por distancia em todas as malhas (carroceria,
