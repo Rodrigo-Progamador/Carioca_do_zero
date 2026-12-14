@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
 using Unity.Netcode;
@@ -76,7 +77,10 @@ public class RedeNetcode : MonoBehaviour
                 .GetJoinCodeAsync(alocacao.AllocationId);
             var nm = GarantirNetworkManager();
             var transport = nm.GetComponent<UnityTransport>();
-            transport.SetRelayServerData(new RelayServerData(alocacao, "dtls"));
+            var ep = alocacao.ServerEndpoints.First(e => e.ConnectionType == "dtls");
+            transport.SetHostRelayData(ep.Host, (ushort)ep.Port,
+                alocacao.AllocationIdBytes, alocacao.Key,
+                alocacao.ConnectionData, true);
             if (nm.StartHost())
                 status = "Netcode: sala criada, código " + codigoJoin + " ✓";
             else
@@ -100,7 +104,10 @@ public class RedeNetcode : MonoBehaviour
             codigoJoin = codigo.Trim().ToUpperInvariant();
             var nm = GarantirNetworkManager();
             var transport = nm.GetComponent<UnityTransport>();
-            transport.SetRelayServerData(new RelayServerData(alocacao, "dtls"));
+            var ep = alocacao.ServerEndpoints.First(e => e.ConnectionType == "dtls");
+            transport.SetClientRelayData(ep.Host, (ushort)ep.Port,
+                alocacao.AllocationIdBytes, alocacao.Key,
+                alocacao.ConnectionData, alocacao.HostConnectionData, true);
             if (nm.StartClient())
                 status = "Netcode: conectado na sala " + codigoJoin + " ✓";
             else

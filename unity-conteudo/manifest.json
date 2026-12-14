@@ -1,5 +1,5 @@
 {
- "versao": "2",
+ "versao": "3",
  "itens": [
   {
    "nome": "orelhao-spawn",
@@ -14,6 +14,96 @@
    "rotY": 90,
    "altura": 2.3,
    "escala": 1
+  },
+  {
+   "nome": "kombi-praia-2",
+   "tipo": "carro",
+   "arquivo": "kombi.glb.b64",
+   "sha256": "6844b8589c72cf0a102fecb1f247d20a05575246d5e4af4e8774c825c4fb0405",
+   "pos": [
+    96,
+    0,
+    40
+   ],
+   "rotY": 0,
+   "altura": 2.0,
+   "escala": 1,
+   "cor": "#2e8b57"
+  },
+  {
+   "nome": "uno-centro",
+   "tipo": "carro",
+   "arquivo": "uno.glb.b64",
+   "sha256": "a0e26170669ed460fed3633507a1981c66a9837e52d423c31599ed9fd18efb47",
+   "pos": [
+    5.7,
+    0,
+    -118
+   ],
+   "rotY": 0,
+   "altura": 1.55,
+   "escala": 1,
+   "cor": "#2255cc"
+  },
+  {
+   "nome": "banco-calcadao",
+   "tipo": "prop",
+   "arquivo": "banco-praca.glb.b64",
+   "sha256": "1ecddefa5d04b377763b15f72504bbfd3b23b391fcf35f2ef01d36b6a0d8c3a0",
+   "pos": [
+    100,
+    0.18,
+    -150
+   ],
+   "rotY": 0,
+   "altura": 0.95,
+   "escala": 1
+  },
+  {
+   "nome": "lixeira-praca",
+   "tipo": "prop",
+   "arquivo": "lixeira.glb.b64",
+   "sha256": "55eb10e8c158e84dac890e5133ec4087d7944c31140464bda2fb59eb2048138f",
+   "pos": [
+    -14,
+    0.18,
+    -128
+   ],
+   "rotY": 0,
+   "altura": 1.05,
+   "escala": 1
+  },
+  {
+   "nome": "ponto-onibus-leste",
+   "tipo": "prop",
+   "arquivo": "ponto-onibus.glb.b64",
+   "sha256": "c08379b8ecdaac7aa53f1a6cbc401f3c86b956ce7db71e27dd2b131fba828c59",
+   "pos": [
+    68.4,
+    0.16,
+    140
+   ],
+   "rotY": 0,
+   "altura": 2.7,
+   "escala": 1
+  },
+  {
+   "nome": "policial-praia",
+   "tipo": "npc",
+   "arquivo": "policial.glb.b64",
+   "sha256": "fad8fa0f48b0dad095a9e1e39a381887d511391b49d2e2bcf63b0b188da5704b",
+   "pos": [
+    99,
+    0.18,
+    0
+   ],
+   "rotY": 0,
+   "altura": 1.85,
+   "escala": 1,
+   "rotaMin": -20,
+   "rotaMax": 20,
+   "velocidade": 1.1,
+   "moverEmX": false
   }
  ]
 }

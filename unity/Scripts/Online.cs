@@ -121,7 +121,7 @@ public class Online : MonoBehaviour
                     par.Value.transform.position, alvo, Time.deltaTime * 8f);
         }
         if (!emSala || enviando || Time.time < proximoEnvio) return;
-        proximoEnvio = Time.time + 0.3f;
+        proximoEnvio = Time.time + (PlayerPrefs.GetInt("cfg_sync", 1) == 0 ? 0.6f : PlayerPrefs.GetInt("cfg_sync", 1) == 2 ? 0.15f : 0.3f);
         StartCoroutine(EnviarEstado());
     }
 

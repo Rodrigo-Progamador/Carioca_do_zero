@@ -22,3 +22,15 @@ Nenhum modelo NonCommercial foi usado.
 - Texturas de asfalto/calçada/grama/areia/concreto/tijolo: geradas por
   script próprio (ferramentas/gerar_texturas.py).
 - Importação de GLB: glTFast 6.22.0 (Unity/atteneder), Apache-2.0.
+
+## Áudio
+Sons sintetizados próprios (sirene, rádio, Pix, buzina, motor por perfil
+de carro, ambiente) gerados por script do projeto — sem licença de
+terceiros. Fontes indicadas pelo Rodrigo para evolução futura:
+Freesound, Pixabay Sound Effects, Sonilo (conferir licença por arquivo).
+
+## Pacotes Unity
+Netcode for GameObjects, Relay, Authentication, Vivox, Splines,
+Transport, glTFast (Apache-2.0). Multiplayer/Lobbies 1.0 removido:
+não compila no Unity 6000.7 (API obsoleta); lobby usa código Relay +
+lista de salas da API.

@@ -28,6 +28,9 @@ public class Jogo : MonoBehaviour
     bool primeiraPessoa;
     float fps;
     bool jogando, mostrandoConfig;
+    float tempoTela;
+    int cfgSync = 1, cfgMaxJog = 8;
+    bool cfgPublica = true, cfgMostrarNomes = true, cfgReconectar = true;
     string statusApi = "Conectando na API...";
     bool esq, dir, acel, freio, mao;
     int preset = 1;
@@ -43,9 +46,20 @@ public class Jogo : MonoBehaviour
     Atualizador atualizador;
     Conta conta;
     Online online;
+    Voz voz;
+    Sistemas sistemas;
+    Armas armas;
+    FisicaRp fisicaRp;
+    bool celularAberto;
+    Chat chat;
+    Permissoes permissoes;
+    MonitorIA monitorIA;
+    Sons sons;
     string campoCodigoSala = "";
     TextMesh placaNick;
     string campoEmail = "", campoSenha = "", campoNome = "";
+    bool mostrarSenha;
+    bool aceitouTermos;
     bool noCarro;
     float camYaw = 90f, camPitch = 18f;
     int joyId = -1, camId = -1;
@@ -192,10 +206,17 @@ public class Jogo : MonoBehaviour
     {
         Screen.orientation = ScreenOrientation.LandscapeLeft;
         Screen.autorotateToPortrait = false;
-        preset = PlayerPrefs.GetInt("cfg_preset", 1);
+        // primeira abertura: sugere preset pelo aparelho (RAM)
+        int presetSugerido = SystemInfo.systemMemorySize < 3500 ? 0 : 1;
+        preset = PlayerPrefs.GetInt("cfg_preset", presetSugerido);
         distancia = PlayerPrefs.GetFloat("cfg_distancia", 200f);
         fpsAlvo = PlayerPrefs.GetInt("cfg_fps", 60);
         campoNome = PlayerPrefs.GetString("nick", "");
+        cfgSync = PlayerPrefs.GetInt("cfg_sync", 1);
+        cfgMaxJog = PlayerPrefs.GetInt("cfg_maxjog", 8);
+        cfgPublica = PlayerPrefs.GetInt("cfg_publica", 1) == 1;
+        cfgMostrarNomes = PlayerPrefs.GetInt("cfg_nomes", 1) == 1;
+        cfgReconectar = PlayerPrefs.GetInt("cfg_reconectar", 1) == 1;
         try { fonte = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); }
         catch (System.Exception) { fonte = null; }
 
@@ -224,6 +245,49 @@ public class Jogo : MonoBehaviour
             ? carro.rotation.eulerAngles.y
             : (jogador != null ? jogador.transform.rotation.eulerAngles.y : 0f);
         online.PegarEstado = () => noCarro ? "carro" : "pe";
+        voz = gameObject.AddComponent<Voz>();
+        voz.PegarPosicao = conta.PegarPosicao;
+        voz.PegarTransform = () => jogador != null ? jogador.transform : transform;
+        sistemas = gameObject.AddComponent<Sistemas>();
+        sistemas.conta = conta;
+        sistemas.PegarPosicao = conta.PegarPosicao;
+        sistemas.Teleportar = pos =>
+        {
+            if (jogador != null) jogador.Teleportar(pos, 90f);
+        };
+        fisicaRp = gameObject.AddComponent<FisicaRp>();
+        fisicaRp.sistemas = sistemas;
+        armas = gameObject.AddComponent<Armas>();
+        armas.sistemas = sistemas;
+        armas.fisica = fisicaRp;
+        chat = gameObject.AddComponent<Chat>();
+        permissoes = gameObject.AddComponent<Permissoes>();
+        monitorIA = gameObject.AddComponent<MonitorIA>();
+        sons = gameObject.AddComponent<Sons>();
+        gameObject.AddComponent<TremMetro>();
+        gameObject.AddComponent<Helicoptero>();
+        gameObject.AddComponent<ClimaTempo>();
+        monitorIA.PegarPosicao = conta.PegarPosicao;
+        monitorIA.EstaNoCarro = () => noCarro;
+        monitorIA.AjustarPreset = novo =>
+        {
+            preset = Mathf.Clamp(novo, 0, 3);
+            distancia = preset == 0 ? 110f : preset == 1 ? 200f : 280f;
+            SalvarConfig();
+        };
+        sistemas.SpawnarCarroGaragem = nome =>
+        {
+            if (carro != null && jogador != null)
+            {
+                var rb = carro.GetComponent<Rigidbody>();
+                if (rb != null)
+                {
+                    rb.position = jogador.transform.position +
+                        jogador.transform.right * 4f + Vector3.up * 0.6f;
+                    rb.linearVelocity = Vector3.zero;
+                }
+            }
+        };
         var jogGo = GameObject.Find("Jogador");
         if (jogGo != null)
         {
@@ -256,6 +320,17 @@ public class Jogo : MonoBehaviour
             if (!char.IsLetterOrDigit(c) && c != '_' && c != ' ')
                 return null;
         return nick;
+    }
+
+    async System.Threading.Tasks.Task EntrarPlayerAccount()
+    {
+        if (await ContaUnity.Entrar())
+        {
+            conta.logado = true;
+            conta.status = "Conta Unity conectada ✓ " + campoNome;
+            PlayerPrefs.SetString("unity_player_id", ContaUnity.playerId);
+            PlayerPrefs.Save();
+        }
     }
 
     void AplicarNick()
@@ -870,7 +945,14 @@ public class Jogo : MonoBehaviour
             var visual = new GameObject("RodaVis" + i);
             visual.transform.SetParent(carro, false);
             visual.transform.localPosition = pos[i];
-            visual.SetActive(false);
+            var pneu = Cilindro("PneuVis", Vector3.zero,
+                new Vector3(0.72f, 0.24f, 0.72f),
+                Mat(new Color(0.05f, 0.05f, 0.06f), 0f, 0.25f), visual.transform);
+            pneu.transform.localRotation = Quaternion.Euler(0, 0, 90f);
+            var aro = Cilindro("AroVis", Vector3.zero,
+                new Vector3(0.42f, 0.26f, 0.42f),
+                Mat(new Color(0.78f, 0.8f, 0.85f), 0.85f, 0.85f), visual.transform);
+            aro.transform.localRotation = Quaternion.Euler(0, 0, 90f);
             rodasVisuais[i] = visual.transform;
         }
     }
@@ -1130,6 +1212,264 @@ public class Jogo : MonoBehaviour
         }
     }
 
+    void CantinhoRedes(float w, float h, GUIStyle status)
+    {
+        var st = new GUIStyle(status);
+        st.fontSize = (int)(h * 0.028f);
+        st.alignment = TextAnchor.MiddleRight;
+        st.normal.textColor = new Color(1f, 0.9f, 0.5f);
+        GUI.Label(new Rect(w * 0.62f, h * 0.9f, w * 0.36f, h * 0.04f),
+            "Siga nós ▶ YouTube @CariocaRPofc", st);
+        if (GUI.Button(new Rect(w * 0.62f, h * 0.9f, w * 0.36f, h * 0.04f),
+                GUIContent.none, GUIStyle.none))
+            Application.OpenURL("https://www.youtube.com/@CariocaRPofc");
+        st.normal.textColor = new Color(0.85f, 0.9f, 1f);
+        GUI.Label(new Rect(w * 0.62f, h * 0.94f, w * 0.36f, h * 0.04f),
+            "Instagram @carioca.rp.gg · TikTok @carioca_rp_gg", st);
+        if (GUI.Button(new Rect(w * 0.62f, h * 0.94f, w * 0.18f, h * 0.04f),
+                GUIContent.none, GUIStyle.none))
+            Application.OpenURL("https://www.instagram.com/carioca.rp.gg");
+        if (GUI.Button(new Rect(w * 0.8f, h * 0.94f, w * 0.18f, h * 0.04f),
+                GUIContent.none, GUIStyle.none))
+            Application.OpenURL("https://www.tiktok.com/@carioca_rp_gg");
+    }
+
+    void DesenharHudRp(float w, float h, GUIStyle estilo, GUIStyle status)
+    {
+        if (sistemas == null) return;
+        // barras fome/sede sob o minimapa
+        BarraHud(new Rect(w * 0.02f, h * 0.245f, w * 0.16f, h * 0.022f),
+            sistemas.fome / 100f, new Color(1f, 0.55f, 0.15f));
+        BarraHud(new Rect(w * 0.02f, h * 0.275f, w * 0.16f, h * 0.022f),
+            sistemas.sede / 100f, new Color(0.2f, 0.6f, 1f));
+        var st = new GUIStyle(status);
+        st.fontSize = (int)(h * 0.026f);
+        st.alignment = TextAnchor.MiddleLeft;
+        GUI.Label(new Rect(w * 0.02f, h * 0.3f, w * 0.4f, h * 0.04f),
+            sistemas.emprego + (sistemas.policialEmServico ? " · em serviço" : ""),
+            st);
+        if (!string.IsNullOrEmpty(sistemas.mensagem))
+        {
+            var ms = new GUIStyle(status);
+            ms.fontSize = (int)(h * 0.03f);
+            ms.normal.textColor = new Color(1f, 0.92f, 0.55f);
+            GUI.Label(new Rect(0, h * 0.16f, w, h * 0.06f), sistemas.mensagem, ms);
+        }
+        // voz: texto alcance + mic push-to-talk (so online logado)
+        if (voz != null && online != null && online.emSala && conta.logado)
+        {
+            var vt = new GUIStyle(status);
+            vt.fontSize = (int)(h * 0.028f);
+            vt.alignment = TextAnchor.MiddleLeft;
+            vt.normal.textColor = voz.alcance == 0
+                ? new Color(0.55f, 0.8f, 1f)
+                : voz.alcance == 2 ? new Color(1f, 0.75f, 0.3f)
+                : new Color(0.5f, 1f, 0.65f);
+            GUI.Label(new Rect(w * 0.02f, h * 0.335f, w * 0.3f, h * 0.04f),
+                voz.TextoAlcance + " [Z]", vt);
+            float d = h * 0.13f;
+            var rectMic = new Rect(w * 0.02f, h * 0.78f, d, d);
+            var texMic = SpriteHud(voz.falando
+                ? "btn_microfone_falando" : "btn_microfone");
+            float pulso = voz.falando
+                ? 1f + Mathf.PingPong(Time.time * 2.4f, 0.14f) : 1f;
+            var rectPulso = new Rect(rectMic.center.x - d * pulso / 2f,
+                rectMic.center.y - d * pulso / 2f, d * pulso, d * pulso);
+            Color antes = GUI.color;
+            GUI.color = voz.falando ? Color.white : new Color(1, 1, 1, 0.75f);
+            if (texMic != null) GUI.DrawTexture(rectPulso, texMic);
+            GUI.color = antes;
+            voz.segurandoMic = TocandoEm(rectMic);
+            if (BotaoRedondo(new Rect(w * 0.02f + d + 10, h * 0.8f, d * 0.85f, d * 0.85f),
+                    "VOZ", new Color(0.1f, 0.45f, 0.5f), (int)(h * 0.026f)))
+                voz.AlternarAlcance();
+            if (!string.IsNullOrEmpty(voz.frequenciaRadio))
+            {
+                var rectRadio = new Rect(w * 0.02f, h * 0.64f, d * 0.9f, d * 0.9f);
+                var texRadio = SpriteHud("btn_radio");
+                if (texRadio != null) GUI.DrawTexture(rectRadio, texRadio);
+                voz.segurandoRadio = TocandoEm(rectRadio);
+                GUI.Label(new Rect(rectRadio.x, rectRadio.yMax, d, h * 0.035f),
+                    "Rádio " + voz.frequenciaRadio, vt);
+            }
+        }
+        // interagir contextual (so perto do ponto) + tecla E
+        if (!noCarro && jogador != null)
+        {
+            var ponto = sistemas.PontoPerto(jogador.transform.position);
+            if (ponto.HasValue)
+            {
+                if (BotaoRedondo(new Rect(w * 0.42f, h * 0.78f, w * 0.16f, h * 0.11f),
+                        "INTERAGIR", new Color(0.12f, 0.6f, 0.3f),
+                        (int)(h * 0.028f)) || Input.GetKeyDown(KeyCode.E))
+                    sistemas.Interagir(ponto.Value);
+                var pt = new GUIStyle(status);
+                pt.fontSize = (int)(h * 0.028f);
+                GUI.Label(new Rect(0, h * 0.72f, w, h * 0.05f),
+                    ponto.Value.rotulo, pt);
+            }
+        }
+        if (armas != null)
+        {
+            armas.cam = cam;
+            if (fisicaRp != null && jogador != null)
+                fisicaRp.jogador = jogador.transform;
+            if (armas.armaAtual > 0)
+            {
+                Color antesMira = GUI.color;
+                GUI.color = armas.miraEmJogador
+                    ? new Color(1f, 0.25f, 0.2f) : new Color(1, 1, 1, 0.9f);
+                float m = h * 0.012f;
+                GUI.DrawTexture(new Rect(w / 2f - m * 2.2f, h / 2f - 1.5f, m * 4.4f, 3f),
+                    Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(w / 2f - 1.5f, h / 2f - m * 2.2f, 3f, m * 4.4f),
+                    Texture2D.whiteTexture);
+                GUI.color = antesMira;
+                var mt = new GUIStyle(status);
+                mt.fontSize = (int)(h * 0.032f);
+                mt.alignment = TextAnchor.MiddleRight;
+                GUI.Label(new Rect(w * 0.7f, h * 0.86f, w * 0.28f, h * 0.05f),
+                    armas.TextoMunicao, mt);
+                if (BotaoRedondo(new Rect(w * 0.86f, h * 0.62f, h * 0.14f, h * 0.14f),
+                        "ATIRAR", new Color(0.85f, 0.25f, 0.15f), (int)(h * 0.026f)))
+                    armas.Atirar();
+                if (BotaoRedondo(new Rect(w * 0.74f, h * 0.62f, h * 0.11f, h * 0.11f),
+                        "RECARREGAR", new Color(0.4f, 0.4f, 0.45f), (int)(h * 0.02f)))
+                    armas.Recarregar();
+            }
+            if (BotaoRedondo(new Rect(w * 0.02f, h * 0.42f, h * 0.1f, h * 0.1f),
+                    "ARMA", new Color(0.35f, 0.3f, 0.5f), (int)(h * 0.024f)))
+            {
+                armas.armaAtual = (armas.armaAtual + 1) % 3;
+                if (armas.armaAtual == 2 && !sistemas.policialEmServico)
+                    armas.armaAtual = 0;
+            }
+        }
+        if (BotaoRedondo(new Rect(w * 0.9f, h * 0.06f, h * 0.11f, h * 0.11f),
+                "CELULAR", new Color(0.1f, 0.5f, 0.55f), (int)(h * 0.022f)))
+            celularAberto = !celularAberto;
+        if (celularAberto)
+        {
+            Color antesCel = GUI.color;
+            GUI.color = new Color(0.03f, 0.08f, 0.12f, 0.94f);
+            GUI.DrawTexture(new Rect(w * 0.62f, h * 0.2f, w * 0.3f, h * 0.62f),
+                Texture2D.whiteTexture);
+            GUI.color = antesCel;
+            var ct = new GUIStyle(status);
+            ct.fontSize = (int)(h * 0.03f);
+            ct.alignment = TextAnchor.MiddleLeft;
+            GUI.Label(new Rect(w * 0.65f, h * 0.23f, w * 0.25f, h * 0.05f),
+                "📱 Celular — " + conta.nomePersonagem, ct);
+            GUI.Label(new Rect(w * 0.65f, h * 0.29f, w * 0.25f, h * 0.05f),
+                "Banco: R$ " + conta.dinheiro, ct);
+            GUI.Label(new Rect(w * 0.65f, h * 0.35f, w * 0.25f, h * 0.05f),
+                "Emprego: " + sistemas.emprego, ct);
+            if (GUI.Button(new Rect(w * 0.65f, h * 0.43f, w * 0.24f, h * 0.07f),
+                    "GPS: Delegacia"))
+                sistemas.mensagem = "GPS marcado: Delegacia (leste, avenida sul).";
+            if (GUI.Button(new Rect(w * 0.65f, h * 0.52f, w * 0.24f, h * 0.07f),
+                    "Chamar Polícia (190)"))
+                sistemas.mensagem = "Chamado enviado para policiais em serviço.";
+            if (GUI.Button(new Rect(w * 0.65f, h * 0.61f, w * 0.24f, h * 0.07f),
+                    "Chamar SAMU"))
+                sistemas.mensagem = "Chamado enviado para o SAMU.";
+            if (GUI.Button(new Rect(w * 0.65f, h * 0.7f, w * 0.24f, h * 0.07f),
+                    "Garagem: pegar carro"))
+            {
+                if (!string.IsNullOrEmpty(sistemas.carroProprio))
+                    sistemas.SpawnarCarroGaragem?.Invoke(sistemas.carroProprio);
+                else sistemas.mensagem = "Sem carro próprio ainda.";
+            }
+        }
+        if (chat != null)
+        {
+            chat.meuNick = conta.nomePersonagem;
+            var cht = new GUIStyle(status);
+            cht.fontSize = (int)(h * 0.027f);
+            cht.alignment = TextAnchor.MiddleLeft;
+            float yChat = h * 0.36f;
+            foreach (var m in chat.historico)
+            {
+                cht.normal.textColor = m.cor;
+                GUI.Label(new Rect(w * 0.02f, yChat, w * 0.55f, h * 0.04f),
+                    m.texto, cht);
+                yChat += h * 0.038f;
+            }
+            if (BotaoRedondo(new Rect(w * 0.02f, h * 0.54f, h * 0.1f, h * 0.1f),
+                    "CHAT", new Color(0.15f, 0.45f, 0.7f), (int)(h * 0.024f)))
+                chat.aberto = !chat.aberto;
+            if (chat.aberto)
+            {
+                chat.digitando = GUI.TextField(
+                    new Rect(w * 0.14f, h * 0.56f, w * 0.5f, h * 0.07f),
+                    chat.digitando, 120);
+                if (GUI.Button(new Rect(w * 0.65f, h * 0.56f, w * 0.12f, h * 0.07f),
+                        "ENVIAR") ||
+                    (Event.current.type == EventType.KeyDown &&
+                     Event.current.keyCode == KeyCode.Return))
+                    chat.Enviar();
+            }
+        }
+        if (permissoes != null && !string.IsNullOrEmpty(permissoes.pendente))
+        {
+            Color antesP = GUI.color;
+            GUI.color = new Color(0.03f, 0.08f, 0.12f, 0.96f);
+            GUI.DrawTexture(new Rect(w * 0.2f, h * 0.3f, w * 0.6f, h * 0.4f),
+                Texture2D.whiteTexture);
+            GUI.color = antesP;
+            var pt2 = new GUIStyle(status);
+            pt2.fontSize = (int)(h * 0.032f);
+            pt2.wordWrap = true;
+            GUI.Label(new Rect(w * 0.24f, h * 0.34f, w * 0.52f, h * 0.2f),
+                "Permissão do Android\n\n" + permissoes.TextoExplicacao, pt2);
+            if (GUI.Button(new Rect(w * 0.26f, h * 0.58f, w * 0.2f, h * 0.09f),
+                    "PERMITIR"))
+                permissoes.ConfirmarPedido();
+            if (GUI.Button(new Rect(w * 0.54f, h * 0.58f, w * 0.2f, h * 0.09f),
+                    "AGORA NÃO"))
+                permissoes.RecusarPedido();
+        }
+        if (monitorIA != null && !string.IsNullOrEmpty(monitorIA.aviso))
+        {
+            var ia = new GUIStyle(status);
+            ia.fontSize = (int)(h * 0.027f);
+            ia.normal.textColor = new Color(0.65f, 0.95f, 1f);
+            GUI.Label(new Rect(0, h * 0.11f, w, h * 0.05f), monitorIA.aviso, ia);
+        }
+        if (sistemas.tempoPreso > 0f)
+        {
+            var pr = new GUIStyle(status);
+            pr.fontSize = (int)(h * 0.04f);
+            pr.normal.textColor = new Color(1f, 0.45f, 0.4f);
+            GUI.Label(new Rect(0, h * 0.2f, w, h * 0.07f),
+                "Preso — soltura em " + Mathf.CeilToInt(sistemas.tempoPreso) + "s", pr);
+        }
+    }
+
+    bool TocandoEm(Rect r)
+    {
+        foreach (var toque in Input.touches)
+        {
+            var pos = new Vector2(toque.position.x, Screen.height - toque.position.y);
+            if (r.Contains(pos)) return true;
+        }
+        return Input.GetMouseButton(0) &&
+               r.Contains(new Vector2(Input.mousePosition.x,
+                   Screen.height - Input.mousePosition.y));
+    }
+
+    void BarraHud(Rect r, float fracao, Color cor)
+    {
+        Color antes = GUI.color;
+        GUI.color = new Color(0f, 0f, 0f, 0.55f);
+        GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = cor;
+        GUI.DrawTexture(new Rect(r.x + 2, r.y + 2,
+            (r.width - 4) * Mathf.Clamp01(fracao), r.height - 4),
+            Texture2D.whiteTexture);
+        GUI.color = antes;
+    }
+
     void DesenharHudRj(float w, float h, GUIStyle estilo)
     {
         GarantirTexturasHud();
@@ -1197,9 +1537,32 @@ public class Jogo : MonoBehaviour
         texCirculo.Apply(); texAnel.Apply();
     }
 
+    Texture2D SpriteHud(string nome)
+    {
+        if (cacheSprites.TryGetValue(nome, out var t)) return t;
+        t = Resources.Load<Texture2D>("Hud/" + nome);
+        cacheSprites[nome] = t;
+        return t;
+    }
+    readonly Dictionary<string, Texture2D> cacheSprites =
+        new Dictionary<string, Texture2D>();
+
     bool BotaoRedondo(Rect r, string texto, Color cor, int fontePx)
     {
         GarantirTexturasHud();
+        // sprite PNG do kit Canva quando existir p/ esse botao
+        string chave = texto.ToLowerInvariant()
+            .Replace(" ✓", "").Replace("\n", "_").Replace(" ", "_")
+            .Replace("ç", "c").Replace("é", "e").Replace("ã", "a");
+        var sprite = SpriteHud("btn_" + chave);
+        if (sprite != null)
+        {
+            Color antesSprite = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, 0.92f);
+            GUI.DrawTexture(r, sprite, ScaleMode.ScaleToFit, true);
+            GUI.color = antesSprite;
+            return GUI.Button(r, GUIContent.none, GUIStyle.none);
+        }
         Color antes = GUI.color;
         GUI.color = new Color(cor.r, cor.g, cor.b, 0.55f);
         GUI.DrawTexture(r, texCirculo);
@@ -1227,6 +1590,39 @@ public class Jogo : MonoBehaviour
         status.normal.textColor = new Color(0.85f, 1f, 0.85f);
         var botao = new GUIStyle(GUI.skin.button) { fontSize = (int)(h * 0.05f), fontStyle = FontStyle.Bold };
 
+        tempoTela += Time.deltaTime;
+        if (!jogando && tempoTela < 6f)
+        {
+            // splash logo -> carregando com status reais
+            GUI.color = new Color(0.03f, 0.08f, 0.12f, 1f);
+            GUI.DrawTexture(new Rect(0, 0, w, h), texCirculo);
+            GUI.color = Color.white;
+            var logoSplash = SpriteHud("logo");
+            if (logoSplash != null)
+                GUI.DrawTexture(new Rect(w * 0.3f, h * 0.12f, w * 0.4f, h * 0.34f),
+                    logoSplash, ScaleMode.ScaleToFit, true);
+            else
+                GUI.Label(new Rect(0, h * 0.2f, w, h * 0.16f), "CARIOCA RP", titulo);
+            if (tempoTela > 2.2f)
+            {
+                float prog = Mathf.Clamp01((tempoTela - 2.2f) / 3.4f);
+                GUI.color = new Color(0.1f, 0.16f, 0.2f, 0.9f);
+                GUI.DrawTexture(new Rect(w * 0.25f, h * 0.62f, w * 0.5f, h * 0.045f), texCirculo);
+                GUI.color = new Color(0.15f, 0.8f, 0.35f, 1f);
+                GUI.DrawTexture(new Rect(w * 0.25f, h * 0.62f, w * 0.5f * prog, h * 0.045f), texCirculo);
+                GUI.color = Color.white;
+                string etapa = prog < 0.35f ? "Verificando atualização no GitHub..."
+                    : prog < 0.65f ? "Conectando API e Supabase..."
+                    : "Carregando mega mapa...";
+                GUI.Label(new Rect(0, h * 0.69f, w, h * 0.07f), etapa, status);
+                if (atualizador != null)
+                    GUI.Label(new Rect(0, h * 0.76f, w, h * 0.06f), atualizador.status, status);
+                GUI.Label(new Rect(0, h * 0.84f, w, h * 0.06f),
+                    "Dica: crie uma conta para jogar online e salvar seu personagem", status);
+                CantinhoRedes(w, h, status);
+            }
+            return;
+        }
         if (!jogando && mostrandoConfig)
         {
             GUI.Box(new Rect(w * 0.22f, h * 0.06f, w * 0.56f, h * 0.88f), "");
@@ -1255,6 +1651,17 @@ public class Jogo : MonoBehaviour
             if (GUI.Button(new Rect(w * 0.52f, h * 0.58f, w * 0.18f, h * 0.11f),
                     "FPS 60" + (fpsAlvo == 60 ? " ✓" : ""), botao))
             { fpsAlvo = 60; SalvarConfig(); }
+            // CONFIG ONLINE (salva no aparelho; online so logado)
+            var stCfgOn = new GUIStyle(status);
+            stCfgOn.fontSize = (int)(h * 0.03f);
+            stCfgOn.alignment = TextAnchor.MiddleLeft;
+            string[] syncNomes = { "Economia", "Normal", "Alta" };
+            if (GUI.Button(new Rect(w * 0.25f, h * 0.63f, w * 0.24f, h * 0.06f),
+                    "Sync: " + syncNomes[cfgSync], botao))
+            { cfgSync = (cfgSync + 1) % 3; PlayerPrefs.SetInt("cfg_sync", cfgSync); PlayerPrefs.Save(); }
+            if (GUI.Button(new Rect(w * 0.51f, h * 0.63f, w * 0.24f, h * 0.06f),
+                    cfgPublica ? "Sala: Pública" : "Sala: Privada", botao))
+            { cfgPublica = !cfgPublica; PlayerPrefs.SetInt("cfg_publica", cfgPublica ? 1 : 0); PlayerPrefs.Save(); }
             GUI.Label(new Rect(w * 0.25f, h * 0.7f, w * 0.5f, h * 0.06f),
                 "Nick (3-16 letras/números):", status);
             var campoNickCfg = new GUIStyle(GUI.skin.textField)
@@ -1268,6 +1675,10 @@ public class Jogo : MonoBehaviour
         }
         if (!jogando)
         {
+            var logoTex = SpriteHud("logo");
+            if (logoTex != null)
+                GUI.DrawTexture(new Rect(w * 0.36f, h * 0.01f, w * 0.28f, h * 0.17f),
+                    logoTex, ScaleMode.ScaleToFit, true);
             var tituloRj = new GUIStyle(titulo);
             tituloRj.normal.textColor = new Color(1f, 0.85f, 0.15f);
             GUI.Label(new Rect(0, h * 0.05f, w, h * 0.14f), "CARIOCA RP", tituloRj);
@@ -1292,15 +1703,49 @@ public class Jogo : MonoBehaviour
             GUI.Label(new Rect(w * 0.24f, h * 0.48f, w * 0.1f, h * 0.06f), "E-mail", stConta);
             campoEmail = GUI.TextField(new Rect(w * 0.34f, h * 0.48f, w * 0.24f, h * 0.06f), campoEmail, campo);
             GUI.Label(new Rect(w * 0.24f, h * 0.55f, w * 0.1f, h * 0.06f), "Senha", stConta);
-            campoSenha = GUI.PasswordField(new Rect(w * 0.34f, h * 0.55f, w * 0.24f, h * 0.06f), campoSenha, '*', campo);
+            campoSenha = mostrarSenha
+                ? GUI.TextField(new Rect(w * 0.34f, h * 0.55f, w * 0.24f, h * 0.06f), campoSenha, campo)
+                : GUI.PasswordField(new Rect(w * 0.34f, h * 0.55f, w * 0.24f, h * 0.06f), campoSenha, '*', campo);
+            mostrarSenha = GUI.Toggle(new Rect(w * 0.34f, h * 0.615f, w * 0.12f, h * 0.04f),
+                mostrarSenha, " mostrar senha");
+            int forca = campoSenha.Length >= 10 ? 3 : campoSenha.Length >= 6 ? 2
+                : campoSenha.Length > 0 ? 1 : 0;
+            var stForca = new GUIStyle(status);
+            stForca.fontSize = (int)(h * 0.026f);
+            stForca.alignment = TextAnchor.MiddleLeft;
+            stForca.normal.textColor = forca >= 3 ? new Color(0.4f, 1f, 0.55f)
+                : forca == 2 ? new Color(1f, 0.85f, 0.4f) : new Color(1f, 0.5f, 0.45f);
+            if (campoSenha.Length > 0)
+                GUI.Label(new Rect(w * 0.47f, h * 0.615f, w * 0.12f, h * 0.04f),
+                    forca >= 3 ? "Senha forte ✓" : forca == 2 ? "Senha média"
+                    : "Senha fraca (6+)", stForca);
+            aceitouTermos = GUI.Toggle(new Rect(w * 0.24f, h * 0.76f, w * 0.34f, h * 0.05f),
+                aceitouTermos, " Aceito as regras do RP (sem xingar, sem trapaça)");
             GUI.Label(new Rect(w * 0.24f, h * 0.62f, w * 0.1f, h * 0.06f), "Nick", stConta);
             campoNome = GUI.TextField(new Rect(w * 0.34f, h * 0.62f, w * 0.24f, h * 0.06f), campoNome, campo);
             if (GUI.Button(new Rect(w * 0.6f, h * 0.48f, w * 0.16f, h * 0.09f), "ENTRAR", botao))
             { AplicarNick(); conta.Entrar(campoEmail, campoSenha, campoNome); }
             if (GUI.Button(new Rect(w * 0.6f, h * 0.59f, w * 0.16f, h * 0.09f), "CRIAR CONTA", botao))
-            { AplicarNick(); conta.CriarConta(campoEmail, campoSenha, campoNome); }
+            {
+                if (!aceitouTermos)
+                    conta.status = "Aceite as regras do RP para criar a conta.";
+                else if (!campoEmail.Contains("@") || !campoEmail.Contains("."))
+                    conta.status = "E-mail inválido — confira e tente de novo.";
+                else if (campoSenha.Length < 6)
+                    conta.status = "Senha curta — use pelo menos 6 caracteres.";
+                else { AplicarNick(); conta.CriarConta(campoEmail, campoSenha, campoNome); }
+            }
             if (GUI.Button(new Rect(w * 0.6f, h * 0.7f, w * 0.16f, h * 0.09f), "GOOGLE", botao))
                 conta.EntrarComGoogle();
+            if (GUI.Button(new Rect(w * 0.6f, h * 0.8f, w * 0.16f, h * 0.09f),
+                    "PLAYER ACCOUNT", botao))
+            {
+                AplicarNick();
+                _ = EntrarPlayerAccount();
+            }
+            if (!string.IsNullOrEmpty(ContaUnity.status))
+                GUI.Label(new Rect(w * 0.34f, h * 0.7f, w * 0.24f, h * 0.1f),
+                    ContaUnity.status, stConta);
             var stOnline = new GUIStyle(status);
             stOnline.fontSize = (int)(h * 0.03f);
             stOnline.normal.textColor = new Color(0.75f, 0.9f, 1f);
@@ -1361,6 +1806,7 @@ public class Jogo : MonoBehaviour
             GUI.Label(new Rect(0, h * 0.1f, w, h * 0.08f), aviso, av);
         }
         DesenharHudRj(w, h, estilo);
+        DesenharHudRp(w, h, estilo, status);
         int fonteBotao = (int)(h * 0.03f);
         float dBotao = h * 0.19f;
         if (!noCarro && jogador != null)
@@ -1368,12 +1814,16 @@ public class Jogo : MonoBehaviour
             Vector2 baseJoy = joyId >= 0 ? joyBase : new Vector2(w * 0.11f, h * 0.22f);
             float raio = h * 0.13f;
             Color antes = GUI.color;
-            GUI.color = new Color(0.1f, 0.12f, 0.18f, 0.8f);
-            GUI.DrawTexture(new Rect(baseJoy.x - raio, h - baseJoy.y - raio, raio * 2, raio * 2), texAnel);
+            GUI.color = new Color(1f, 1f, 1f, 0.9f);
+            var joyBaseTex = SpriteHud("joystick_base");
+            GUI.DrawTexture(new Rect(baseJoy.x - raio, h - baseJoy.y - raio, raio * 2, raio * 2),
+                joyBaseTex != null ? joyBaseTex : texAnel);
             Vector2 knob = baseJoy + joyVec * raio * 0.72f;
-            GUI.color = new Color(1f, 1f, 1f, 0.75f);
+            GUI.color = new Color(1f, 1f, 1f, 0.95f);
+            var joyKnobTex = SpriteHud("joystick_knob");
             GUI.DrawTexture(new Rect(knob.x - raio * 0.4f, h - knob.y - raio * 0.4f,
-                raio * 0.8f, raio * 0.8f), texCirculo);
+                raio * 0.8f, raio * 0.8f),
+                joyKnobTex != null ? joyKnobTex : texCirculo);
             GUI.color = antes;
             if (BotaoRedondo(new Rect(w - dBotao - 18, h - dBotao - 18, dBotao, dBotao),
                     "PULAR", new Color(0.15f, 0.55f, 0.9f), fonteBotao))

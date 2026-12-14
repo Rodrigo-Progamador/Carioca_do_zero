@@ -69,7 +69,11 @@ public static class Inspecionar
         float jogadorAlt = 0f;
         if (jogador != null)
         {
-            var rends = jogador.GetComponentsInChildren<Renderer>(true);
+            var rends = System.Array.FindAll(
+                jogador.GetComponentsInChildren<Renderer>(true),
+                r => !(r is MeshRenderer) || r.GetComponent<TextMesh>() == null);
+            rends = System.Array.FindAll(rends,
+                r => r.GetComponent<TextMesh>() == null);
             if (rends.Length > 0)
             {
                 Bounds b = rends[0].bounds;

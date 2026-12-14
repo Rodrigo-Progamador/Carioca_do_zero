@@ -35,6 +35,13 @@ public static class Build
         PlayerSettings.allowedAutorotateToLandscapeRight = true;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,
+            new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
+        EditorUserBuildSettings.androidBuildSubtarget =
+            MobileTextureSubtarget.ASTC;
+        PlayerSettings.stripEngineCode = true;
+        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android,
+            ManagedStrippingLevel.Medium);
         PlayerSettings.Android.useCustomKeystore = true;
         PlayerSettings.Android.keystoreName =
             System.Environment.GetEnvironmentVariable("KEYSTORE_CIDADE")

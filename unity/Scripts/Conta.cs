@@ -263,3 +263,58 @@ public class Conta : MonoBehaviour
         status = "Conta Google: " + nomePersonagem + " · R$ " + dinheiro + " ✓";
     }
 }
+
+// Login Unity Player Account (player-account.unity.com) via Unity
+// Authentication. Requer Player Account habilitado no Unity Dashboard
+// do projeto; sem isso mostra aviso e os outros logins funcionam.
+public static class ContaUnity
+{
+    public static string status = "";
+    public static string playerId = "";
+
+    public static async System.Threading.Tasks.Task<bool> Entrar()
+    {
+        try
+        {
+            await Unity.Services.Core.UnityServices.InitializeAsync();
+            var tipoPa = System.Type.GetType(
+                "Unity.Services.Authentication.PlayerAccounts.PlayerAccountService, Unity.Services.Authentication");
+            if (tipoPa == null)
+            {
+                status = "Player Account: pacote sem o provedor — " +
+                         "habilite no Unity Dashboard";
+                return false;
+            }
+            object servico = tipoPa.GetProperty("Instance",
+                System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.Static)?.GetValue(null);
+            var iniciar = tipoPa.GetMethod("StartSignInAsync");
+            if (servico == null || iniciar == null)
+                throw new System.Exception("sem servico");
+            if (iniciar.Invoke(servico, null) is
+                System.Threading.Tasks.Task tarefa)
+                await tarefa;
+            string token = tipoPa.GetProperty("AccessToken")
+                ?.GetValue(servico) as string;
+            if (string.IsNullOrEmpty(token))
+            {
+                status = "Player Account: login cancelado ou não habilitado " +
+                         "no dashboard";
+                return false;
+            }
+            await Unity.Services.Authentication.AuthenticationService.Instance
+                .SignInWithUnityAsync(token);
+            playerId = Unity.Services.Authentication
+                .AuthenticationService.Instance.PlayerId;
+            status = "Player Account conectado ✓";
+            return true;
+        }
+        catch (System.Exception e)
+        {
+            status = "Player Account não ativou (" + e.GetType().Name +
+                     ") — habilite em Unity Dashboard > Authentication > " +
+                     "Player Account";
+            return false;
+        }
+    }
+}
