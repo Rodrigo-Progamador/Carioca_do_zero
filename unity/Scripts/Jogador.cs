@@ -12,7 +12,7 @@ public class Jogador : MonoBehaviour
     public float dtTeste = -1f;   // só p/ teste headless (deltaTime=0 no editor)
 
     CharacterController cc;
-    Animation anim;
+    Animator animator;
     float velY;
     float socoAte, dancaAte;
     int combo;
@@ -28,15 +28,13 @@ public class Jogador : MonoBehaviour
         cc.height = 1.75f; cc.radius = 0.35f;
         cc.center = new Vector3(0, 0.9f, 0);
         cc.stepOffset = 0.45f; cc.slopeLimit = 50f;
-        anim = GetComponentInChildren<Animation>();
-        if (anim != null)
-            foreach (AnimationState st in anim) st.wrapMode = WrapMode.Loop;
+        animator = GetComponentInChildren<Animator>();
         foreach (var t in GetComponentsInChildren<Transform>(true))
         {
-            if (t.name == "RightArm") bracoDir = t;
-            else if (t.name == "RightForeArm") antebracoDir = t;
-            else if (t.name == "LeftArm") bracoEsq = t;
-            else if (t.name == "Hips") quadril = t;
+            if (t.name.Contains("RightArm") && !t.name.Contains("Fore")) bracoDir = t;
+            else if (t.name.Contains("RightForeArm")) antebracoDir = t;
+            else if (t.name.Contains("LeftArm") && !t.name.Contains("Fore")) bracoEsq = t;
+            else if (t.name.Contains("Hips")) quadril = t;
         }
         if (bracoDir) rotBracoDir = bracoDir.localRotation;
         if (antebracoDir) rotAnteDir = antebracoDir.localRotation;
@@ -69,13 +67,14 @@ public class Jogador : MonoBehaviour
 
     void TocarClip(string nome, float velocidade)
     {
-        if (anim == null || anim.GetClip(nome) == null) return;
+        // um clip de andar: velocidade do Animator vira idle/andar/correr
+        if (animator == null) return;
+        animator.speed = velocidade;
         if (clipAtual != nome)
         {
-            anim.CrossFade(nome, 0.18f);
             clipAtual = nome;
+            if (velocidade <= 0.01f) animator.Play(0, 0, 0.08f);
         }
-        anim[nome].speed = velocidade;
     }
 
     void Update()
@@ -115,12 +114,11 @@ public class Jogador : MonoBehaviour
         {
             // idle: walk parado no começo do ciclo (sem T-pose)
             TocarClip("walk", 0f);
-            if (anim != null && anim["walk"] != null) anim["walk"].time = 0.05f;
         }
         else if (correndo)
-            TocarClip("run", 1f);
+            TocarClip("run", 1.75f);
         else
-            TocarClip("walk", 0.7f + mag * 0.6f);
+            TocarClip("walk", 0.75f + mag * 0.55f);
     }
 
     // soco/dança por cima da animação (ossos dos braços/quadril)
