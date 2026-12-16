@@ -1,5 +1,5 @@
 {
- "versao": "3",
+ "versao": "4",
  "itens": [
   {
    "nome": "orelhao-spawn",
@@ -103,6 +103,199 @@
    "rotaMin": -20,
    "rotaMax": 20,
    "velocidade": 1.1,
+   "moverEmX": false
+  },
+  {
+   "nome": "gol-largado-1",
+   "tipo": "carro",
+   "arquivo": "gol-lowpoly.glb.b64",
+   "sha256": "396d92665a6d3fcd4870299e09c5cbd2e34d2bc798f16300e8bb5ce1bbd69bad",
+   "pos": [
+    5.7,
+    0,
+    -60
+   ],
+   "rotY": 0,
+   "altura": 1.5,
+   "escala": 1,
+   "cor": "#c0c0c0"
+  },
+  {
+   "nome": "gol-largado-2",
+   "tipo": "carro",
+   "arquivo": "gol-lowpoly.glb.b64",
+   "sha256": "396d92665a6d3fcd4870299e09c5cbd2e34d2bc798f16300e8bb5ce1bbd69bad",
+   "pos": [
+    -5.7,
+    0,
+    30
+   ],
+   "rotY": 180,
+   "altura": 1.5,
+   "escala": 1,
+   "cor": "#aa2222"
+  },
+  {
+   "nome": "palio-largado-1",
+   "tipo": "carro",
+   "arquivo": "palio-1997.glb.b64",
+   "sha256": "6a5044aa386db94a9bb11a6a511b40e6d9765f025fef5e80d7ed187957de2557",
+   "pos": [
+    5.7,
+    0,
+    80
+   ],
+   "rotY": 0,
+   "altura": 1.5,
+   "escala": 1,
+   "cor": "#2244aa"
+  },
+  {
+   "nome": "palio-largado-2",
+   "tipo": "carro",
+   "arquivo": "palio-1997.glb.b64",
+   "sha256": "6a5044aa386db94a9bb11a6a511b40e6d9765f025fef5e80d7ed187957de2557",
+   "pos": [
+    68.4,
+    0,
+    -40
+   ],
+   "rotY": 90,
+   "altura": 1.5,
+   "escala": 1,
+   "cor": "#eeeeee"
+  },
+  {
+   "nome": "cria-npc-1",
+   "tipo": "npc",
+   "arquivo": "cria-npc.glb.b64",
+   "sha256": "22d77ce96517295620a92755668ca1d68b0beef996a1e546a596a054e50fe22c",
+   "pos": [
+    -14,
+    0.18,
+    -100
+   ],
+   "rotY": 0,
+   "altura": 1.75,
+   "escala": 1,
+   "cor": "#cc2222",
+   "rotaMin": -30,
+   "rotaMax": 30,
+   "velocidade": 1.2,
+   "moverEmX": false
+  },
+  {
+   "nome": "cria-npc-2",
+   "tipo": "npc",
+   "arquivo": "cria-npc.glb.b64",
+   "sha256": "22d77ce96517295620a92755668ca1d68b0beef996a1e546a596a054e50fe22c",
+   "pos": [
+    -10,
+    0.18,
+    -75
+   ],
+   "rotY": 0,
+   "altura": 1.75,
+   "escala": 1,
+   "cor": "#eeeeee",
+   "rotaMin": -30,
+   "rotaMax": 30,
+   "velocidade": 1.2,
+   "moverEmX": false
+  },
+  {
+   "nome": "cria-npc-3",
+   "tipo": "npc",
+   "arquivo": "cria-npc.glb.b64",
+   "sha256": "22d77ce96517295620a92755668ca1d68b0beef996a1e546a596a054e50fe22c",
+   "pos": [
+    -6,
+    0.18,
+    -50
+   ],
+   "rotY": 0,
+   "altura": 1.75,
+   "escala": 1,
+   "cor": "#22aa44",
+   "rotaMin": -30,
+   "rotaMax": 30,
+   "velocidade": 1.2,
+   "moverEmX": false
+  },
+  {
+   "nome": "cria-npc-4",
+   "tipo": "npc",
+   "arquivo": "cria-npc.glb.b64",
+   "sha256": "22d77ce96517295620a92755668ca1d68b0beef996a1e546a596a054e50fe22c",
+   "pos": [
+    -2,
+    0.18,
+    -25
+   ],
+   "rotY": 0,
+   "altura": 1.75,
+   "escala": 1,
+   "cor": "#333333",
+   "rotaMin": -30,
+   "rotaMax": 30,
+   "velocidade": 1.2,
+   "moverEmX": false
+  },
+  {
+   "nome": "cria-npc-5",
+   "tipo": "npc",
+   "arquivo": "cria-npc.glb.b64",
+   "sha256": "22d77ce96517295620a92755668ca1d68b0beef996a1e546a596a054e50fe22c",
+   "pos": [
+    2,
+    0.18,
+    0
+   ],
+   "rotY": 0,
+   "altura": 1.75,
+   "escala": 1,
+   "cor": "#ff8800",
+   "rotaMin": -30,
+   "rotaMax": 30,
+   "velocidade": 1.2,
+   "moverEmX": false
+  },
+  {
+   "nome": "cria-npc-6",
+   "tipo": "npc",
+   "arquivo": "cria-npc.glb.b64",
+   "sha256": "22d77ce96517295620a92755668ca1d68b0beef996a1e546a596a054e50fe22c",
+   "pos": [
+    6,
+    0.18,
+    25
+   ],
+   "rotY": 0,
+   "altura": 1.75,
+   "escala": 1,
+   "cor": "#8844cc",
+   "rotaMin": -30,
+   "rotaMax": 30,
+   "velocidade": 1.2,
+   "moverEmX": false
+  },
+  {
+   "nome": "cria-npc-7",
+   "tipo": "npc",
+   "arquivo": "cria-npc.glb.b64",
+   "sha256": "22d77ce96517295620a92755668ca1d68b0beef996a1e546a596a054e50fe22c",
+   "pos": [
+    10,
+    0.18,
+    50
+   ],
+   "rotY": 0,
+   "altura": 1.75,
+   "escala": 1,
+   "cor": "#ffcc00",
+   "rotaMin": -30,
+   "rotaMax": 30,
+   "velocidade": 1.2,
    "moverEmX": false
   }
  ]
